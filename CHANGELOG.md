@@ -12,9 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Checkout discounts: `checkouts.create` takes `discounts`, at most one entry for
   now, each a `percentage` or a fixed EUR `amount` with an optional
   `description`. The new `CheckoutDiscount` type allows one of `percentage` and
-  `amount`, not both. The `amount` follows the products' tax basis. A checkout
-  with tax-inclusive prices and a subscription on trial returns `422` for now.
-  Validation errors are keyed `discounts.0.*`.
+  `amount`, not both. The `amount` follows the products' tax basis, also on a
+  subscription's first payment after its trial. Validation errors are keyed
+  `discounts.0.*`.
 - `Order.discounts` and `OrderLine.discounts`, also in `order.*` webhooks: the
   `Discount[]` on the order and each line's share, empty when none. `amount`
   always excludes VAT. `discountType` is typed as `DiscountType`, which accepts

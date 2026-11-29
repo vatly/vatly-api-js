@@ -80,9 +80,8 @@ optional `description` shown on the checkout and the invoice. The
 The discount is spread over the lines in proportion to their subtotals and
 reduces each product's first payment only; renewals are charged the full price.
 For a subscription on trial, it applies to the first paid charge after the
-trial. A checkout with tax-inclusive prices and a subscription on trial cannot
-take a discount yet and returns `422`. Validation errors are keyed
-`discounts.0.*`, such as `discounts.0.percentage`.
+trial, on tax-inclusive prices too, where a fixed `amount` includes VAT.
+Validation errors are keyed `discounts.0.*`, such as `discounts.0.percentage`.
 
 ```ts
 const checkout = await vatly.checkouts.create({
