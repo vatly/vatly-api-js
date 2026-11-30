@@ -12,7 +12,7 @@ export type CheckoutProduct = Schemas["CheckoutProduct"];
 /**
  * A discount sent with `checkouts.create`: a `percentage` or a fixed EUR
  * `amount`, never both. The `amount` is on the products' tax basis (including
- * VAT on tax-inclusive products, excluding it on tax-exclusive ones).
+ * taxes on tax-inclusive products, excluding them on tax-exclusive ones).
  */
 export type CheckoutDiscount = Omit<Schemas["CheckoutDiscount"], "percentage" | "amount"> &
   (
@@ -32,7 +32,7 @@ export type CreateCheckoutRequest = Omit<Schemas["CreateCheckoutRequest"], "disc
 export type DiscountType = "percentage" | "fixed_amount" | (string & {});
 
 /**
- * A discount on an order or order line. `amount` always excludes VAT.
+ * A discount on an order or order line. `amount` always excludes taxes.
  * `id`, `discountType` and `percentage` are `null` on older discounts.
  */
 export type Discount = Omit<Schemas["Discount"], "discountType"> & {
