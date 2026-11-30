@@ -2420,8 +2420,8 @@ export interface components {
              *     product's first payment. A fixed amount is split over the same first
              *     payments in proportion to their prices, as a percentage of the same
              *     size would be, keeping at least the smallest unit payable today. On
-             *     tax-inclusive prices a fixed amount includes VAT, on today's lines and
-             *     on the first payment after a trial alike.
+             *     tax-inclusive prices a fixed amount includes taxes, on today's lines
+             *     and on the first payment after a trial alike.
              *
              *     The resulting order and its lines list the discount under `discounts`.
              * @example [
@@ -3940,15 +3940,15 @@ export interface components {
             percentage?: number | string;
             /**
              * @description Fixed amount to take off, in EUR, on the same basis as the products'
-             *     prices: excluding VAT on tax-exclusive products, including VAT on
-             *     tax-inclusive ones. €10.00 off a €121.00 price including VAT charges
+             *     prices: excluding taxes on tax-exclusive products, including them on
+             *     tax-inclusive ones. €10.00 off a €121.00 price including taxes charges
              *     €111.00. It must be below the subtotal of the products it discounts,
              *     on that same basis, counting a subscription on trial at its first
              *     payment. When the customer pays in another currency, it is converted
              *     at checkout.
              *
-             *     The order always reports a discount's `amount` excluding VAT, like
-             *     `subtotal`: the €10.00 above reads 8.26 at 21% VAT.
+             *     The order always reports a discount's `amount` excluding taxes, like
+             *     `subtotal`: the €10.00 above reads 8.26 at a 21% tax rate.
              */
             amount?: components["schemas"]["EurMoney"];
         };
@@ -4128,7 +4128,7 @@ export interface components {
             amount: components["schemas"]["Money"];
         };
         /**
-         * @description A discount applied to an order. Amounts exclude VAT; the line's `taxes`
+         * @description A discount applied to an order. Amounts exclude taxes; the line's `taxes`
          *     already reflect the discount.
          */
         Discount: {
@@ -4160,8 +4160,8 @@ export interface components {
              */
             percentage: string | null;
             /**
-             * @description The amount taken off, excluding VAT, also when the products' prices
-             *     include VAT: €10.00 off a €121.00 price at 21% reads 8.26.
+             * @description The amount taken off, excluding taxes, also when the products' prices
+             *     include them: €10.00 off a €121.00 price at a 21% tax rate reads 8.26.
              */
             amount: components["schemas"]["Money"];
         };
