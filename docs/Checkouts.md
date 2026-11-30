@@ -72,15 +72,15 @@ optional `description` shown on the checkout and the invoice. The
 `CheckoutDiscount` type allows one of `percentage` and `amount`, not both.
 
 - `percentage` is above 0 and below 100, with at most three decimals.
-- `amount` is in EUR, on the same basis as the products' prices: including VAT
-  on tax-inclusive products, excluding it on tax-exclusive ones. It must be
+- `amount` is in EUR, on the same basis as the products' prices: including taxes
+  on tax-inclusive products, excluding them on tax-exclusive ones. It must be
   below the subtotal it discounts. A customer paying in another currency gets it
   converted at checkout.
 
 The discount is spread over the lines in proportion to their subtotals and
 reduces each product's first payment only; renewals are charged the full price.
 For a subscription on trial, it applies to the first paid charge after the
-trial, on tax-inclusive prices too, where a fixed `amount` includes VAT.
+trial, on tax-inclusive prices too, where a fixed `amount` includes taxes.
 Validation errors are keyed `discounts.0.*`, such as `discounts.0.percentage`.
 
 ```ts

@@ -55,8 +55,8 @@ lines together. `lines[].discounts` holds each line's share, matched to the
 order's entry by `id`. Both are empty arrays when there is no discount, also in
 `order.*` webhooks.
 
-- `amount` always excludes VAT, like `subtotal`, also when the products' prices
-  include VAT: €10.00 off a €121.00 price at 21% reads `8.26`.
+- `amount` always excludes taxes, like `subtotal`, also when the products' prices
+  include them: €10.00 off a €121.00 price at a 21% tax rate reads `8.26`.
 - A line's `subtotal`, `taxes` and `total` are already net of its discounts;
   `basePrice` is the unit price before discounts.
 - `discountType` is `percentage` or `fixed_amount`, but more values may be

@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `discounts.0.*`.
 - `Order.discounts` and `OrderLine.discounts`, also in `order.*` webhooks: the
   `Discount[]` on the order and each line's share, empty when none. `amount`
-  always excludes VAT. `discountType` is typed as `DiscountType`, which accepts
+  always excludes taxes. `discountType` is typed as `DiscountType`, which accepts
   any string besides `percentage` and `fixed_amount`.
 
 - `VatlyClient.addVersionString(token)`: packages that wrap a client append
