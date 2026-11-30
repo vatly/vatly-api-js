@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 0.3.0-alpha.6
+
 ### Added
 
 - Checkout discounts: `checkouts.create` takes `discounts`, at most one entry for
@@ -19,7 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Discount[]` on the order and each line's share, empty when none. `amount`
   always excludes taxes. `discountType` is typed as `DiscountType`, which accepts
   any string besides `percentage` and `fixed_amount`.
-
 - `VatlyClient.addVersionString(token)`: packages that wrap a client append
   their `vendor/package/version` token, such as `getvatly/fluent/0.1.0-alpha.4`,
   to the `User-Agent` and to a new `integrations` field of `Vatly-Client-Info`.
