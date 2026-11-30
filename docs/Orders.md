@@ -15,7 +15,7 @@ For all fields and options, see the [Orders API reference](https://docs.vatly.co
 | `subtotal` | `Money` | Net amount (excl. tax). |
 | `reversedSubtotal` | `Money` | Net amount already reversed via refunds/chargebacks. |
 | `refundableSubtotal` | `Money` | Net amount still refundable. |
-| `taxSummary` | `array` | Per-rate VAT breakdown. |
+| `taxSummary` | `array` | Per-rate tax breakdown. |
 | `lines` | `OrderLine[]` | Line items, incl. `productType` / `productId` and `relatedResources`. |
 | `discounts` | `Discount[]` | Every discount on the order, totalled over its lines. Empty when none. |
 | `invoiceNumber` | `string \| null` | Assigned once the invoice is issued. |
