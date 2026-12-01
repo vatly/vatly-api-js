@@ -942,6 +942,9 @@ export interface paths {
          *     - A subscription that was canceled with a grace period (the default) can be resumed via
          *       `POST /subscriptions/{subscriptionId}/resume` while its `status` is `on_grace_period`
          *     - A subscription that was canceled immediately cannot be reactivated; create a new subscription instead
+         *     - Canceling a subscription that has already ended, or canceling with a grace period while it is
+         *       already on its grace period, changes nothing: the response is still `204` and no webhook is sent.
+         *       Canceling immediately while on the grace period ends the subscription now.
          *     - Customers retain access until `renewedUntil` date (unless canceled immediately)
          *     - No refunds are issued automatically; use the Refunds API if needed
          */
@@ -9107,15 +9110,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            /** @description Subscription cannot be canceled (already canceled or ended) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            422: components["responses"]["ValidationFailed"];
             default: components["responses"]["UnexpectedError"];
         };
     };

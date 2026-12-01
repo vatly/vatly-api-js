@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Changed
+
+- The OpenAPI snapshot and generated types match docs.vatly.com/openapi.yaml.
+  `operations["cancelSubscription"]` now types its `422` as the shared
+  validation error (`ValidationFailed`): Vatly returns it only for an invalid
+  `immediately`. A repeated cancel is a `204` no-op without a webhook.
+
 ## 0.3.0-alpha.6
 
 ### Added
