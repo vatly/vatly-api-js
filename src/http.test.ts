@@ -13,6 +13,7 @@ import {
   VatlyForbiddenError,
   VatlyNotFoundError,
   VatlyRateLimitError,
+  VatlyServiceUnavailableError,
   VatlyValidationError,
 } from "./errors.js";
 import { makeFetchSequence } from "./test-utils.js";
@@ -243,6 +244,41 @@ describe("http", () => {
       const { fetch } = makeFetchSequence([{ status: 500, body: { message: "oops" } }]);
       const client = makeClient({ fetch, maxRetries: 0 });
       await expect(client.checkouts.get("x")).rejects.toBeInstanceOf(VatlyApiError);
+    });
+
+    it("503 → VatlyServiceUnavailableError carries code and Retry-After, still a VatlyApiError", async () => {
+      const { fetch } = makeFetchSequence([
+        {
+          status: 503,
+          body: { message: "Try again shortly.", code: "service_unavailable" },
+          headers: { "Retry-After": "7" },
+        },
+      ]);
+      const client = makeClient({ fetch, maxRetries: 0 });
+      const err = await client.checkouts.get("x").catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(VatlyServiceUnavailableError);
+      expect(err).toBeInstanceOf(VatlyApiError);
+      expect(err).toMatchObject({
+        name: "VatlyServiceUnavailableError",
+        status: 503,
+        code: "service_unavailable",
+        retryAfter: 7,
+        message: "Try again shortly.",
+      });
+    });
+
+    it("keeps an unknown error code as is and leaves code undefined when absent", async () => {
+      const { fetch } = makeFetchSequence([
+        { status: 400, body: { message: "Bad", code: "some_future_code" } },
+        { status: 404, body: { message: "Missing" } },
+      ]);
+      const client = makeClient({ fetch, maxRetries: 0 });
+      await expect(client.checkouts.get("x")).rejects.toMatchObject({
+        name: "VatlyApiError",
+        code: "some_future_code",
+      });
+      const notFound = await client.checkouts.get("y").catch((e: unknown) => e);
+      expect((notFound as VatlyNotFoundError).code).toBeUndefined();
     });
 
     it.each([

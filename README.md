@@ -103,7 +103,9 @@ Duplicates are ignored, so wrapping one client twice adds the token once.
 ## Errors, retries and idempotency
 
 All HTTP errors extend `VatlyError` and expose `status`, `body`, `details`,
-`url`, and `method`. `details` is optional, forward-compatible server context.
+`code`, `url`, and `method`. `details` is optional, forward-compatible server
+context. `code` is the body's machine-readable code, such as
+`service_unavailable`; more values may be added, so treat unknown ones as such.
 
 | Status | Error |
 | --- | --- |
@@ -113,6 +115,7 @@ All HTTP errors extend `VatlyError` and expose `status`, `body`, `details`,
 | 409 | `VatlyConflictError` (also exposes `retryAfter` in seconds) |
 | 422 | `VatlyValidationError` (`errors: Record<string, string[]>`) |
 | 429 | `VatlyRateLimitError` (`retryAfter` in seconds) |
+| 503 | `VatlyServiceUnavailableError` (extends `VatlyApiError`; `retryAfter` in seconds) |
 | Other | `VatlyApiError` |
 
 Network failures and caller aborts raise `VatlyConnectionError`; timeouts raise
@@ -138,6 +141,8 @@ try {
 
 - GETs and keyed mutations retry network failures, timeouts, `429`, and `5xx`
   with exponential backoff and jitter. `Retry-After` seconds or HTTP-date is honored.
+- A `503` is answered before the request is processed: nothing was done and
+  nothing is stored under its key, so the retry with the same key is safe.
 - Only a keyed `409` with `details.idempotency_outcome: "in_progress"` retries.
   `unknown`, parameter conflicts and other `409`s never retry automatically.
 - POST/PATCH/DELETE get a UUID idempotency key automatically, reused with the

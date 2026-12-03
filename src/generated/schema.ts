@@ -316,7 +316,8 @@ export interface paths {
          *     live product. Fields equal to the live value are ignored, and a request
          *     that nets to no change clears any pending update. A new request replaces
          *     the not-yet-reviewed one; while an update is being reviewed, further
-         *     requests return `409`.
+         *     requests return `409`. Changing the tax behavior of a product that has
+         *     been sold (an order for it was paid) also returns `409`.
          */
         patch: operations["updateOneOffProduct"];
         trace?: never;
@@ -430,9 +431,9 @@ export interface paths {
          *     live plan. Fields equal to the live value are ignored, and a request that
          *     nets to no change clears any pending update. A new request replaces the
          *     not-yet-reviewed one; while an update is being reviewed, further requests
-         *     return `409`. Changing the interval on a plan that has ever been used by a
-         *     subscription — active or not — also returns `409`. The price stays
-         *     changeable.
+         *     return `409`. Changing the interval or the tax behavior on a plan that has
+         *     ever been used by a subscription — active or not — also returns `409`. The
+         *     price stays changeable.
          *
          *     A new `interval` must be `month` or `year` with `intervalCount: 1`, sent
          *     together, in live and test mode alike; any other value returns `422`. A
@@ -542,16 +543,17 @@ export interface paths {
         put?: never;
         /**
          * Create invoice update link
-         * @description Generates a signed URL that allows the customer to update the invoice details for this order
-         *     (billing address, VAT number, company name).
+         * @description Generates a signed URL to this order's invoice page, where the billing details printed on
+         *     the invoice can be corrected: name, company name, street, city and region, and the invoice note.
+         *     It does not change the VAT number, postal code or country, which decide the tax charged.
          *
-         *     The link is valid for a limited time (typically 24 hours) and can be sent to the customer
-         *     to self-service update their invoice.
+         *     The link is valid for 72 hours and can be sent to the customer
+         *     to self-service correct their invoice.
          *
          *     **Use cases:**
-         *     - Customer needs to add/update VAT number
-         *     - Customer needs to correct billing address
-         *     - Customer needs to change company name on invoice
+         *     - Customer needs to correct the name or billing address
+         *     - Customer needs to add or change the company name on the invoice
+         *     - Customer wants a note on the invoice, such as a purchase order number
          */
         post: operations["createOrderInvoiceUpdateLink"];
         delete?: never;
@@ -2174,6 +2176,18 @@ export interface components {
              */
             message: string;
             /**
+             * @description Machine-readable error code, present on errors a client may want to
+             *     handle on its own. Treat unknown values as forward-compatible
+             *     additions. Values include:
+             *     - `service_unavailable` (503): Vatly could not handle the request
+             *       just now. It is answered before the request is processed: nothing
+             *       was done, nothing is stored under its `Idempotency-Key`, and
+             *       retrying the same request with the same key after `Retry-After` is
+             *       safe.
+             * @example service_unavailable
+             */
+            code?: string;
+            /**
              * @description Optional structured context attached by the originating exception.
              *     Shape depends on the specific error case; clients should treat
              *     unknown keys as forward-compatible additions and rely on the HTTP
@@ -2548,7 +2562,8 @@ export interface components {
             /**
              * @description Whether `basePrice` is tax-exclusive (B2B convention; tax added on top at checkout)
              *     or tax-inclusive (B2C convention; price already includes tax).
-             *     Immutable after product creation. A checkout may not mix products with different
+             *     Changeable through an update until the product is first sold (an order for it is
+             *     paid), fixed after that. A checkout may not mix products with different
              *     `taxBehavior` values; doing so returns `422 Unprocessable Entity`.
              * @example exclusive
              * @enum {string}
@@ -2608,6 +2623,8 @@ export interface components {
                 basePrice?: components["schemas"]["Money"];
                 /** @enum {string} */
                 productType?: "saas" | "ebook" | "digital_download" | "online_course" | "audiobook";
+                /** @enum {string} */
+                taxBehavior?: "exclusive" | "inclusive";
             } | null;
             /**
              * @description Lifecycle of a pending update, or `null` when there is none:
@@ -2662,8 +2679,8 @@ export interface components {
             productType: "saas" | "ebook" | "digital_download" | "online_course" | "audiobook";
             /**
              * @description Whether `basePrice` is tax-exclusive (B2B convention) or tax-inclusive
-             *     (B2C convention). Optional; defaults to `exclusive`. Immutable after
-             *     product creation.
+             *     (B2C convention). Optional; defaults to `exclusive`. Changeable
+             *     through an update until the product is first sold.
              * @default exclusive
              * @example exclusive
              * @enum {string}
@@ -2709,7 +2726,8 @@ export interface components {
             basePrice: components["schemas"]["Money"];
             /**
              * @description Whether `basePrice` is tax-exclusive (B2B convention) or tax-inclusive (B2C convention).
-             *     Immutable after plan creation — create a new plan for the other mode. A checkout may not
+             *     Changeable through an update until the plan is first sold (a subscription is started
+             *     on it), fixed after that — then create a new plan for the other mode. A checkout may not
              *     mix products with different `taxBehavior` values; doing so returns
              *     `422 Unprocessable Entity`.
              * @example exclusive
@@ -2787,6 +2805,8 @@ export interface components {
                 intervalCount?: number;
                 /** @enum {string} */
                 productType?: "saas";
+                /** @enum {string} */
+                taxBehavior?: "exclusive" | "inclusive";
             } | null;
             /**
              * @description Lifecycle of a pending update, or `null` when there is none:
@@ -2834,8 +2854,8 @@ export interface components {
             productType: "saas";
             /**
              * @description Whether `basePrice` is tax-exclusive (B2B convention) or tax-inclusive
-             *     (B2C convention). Optional; defaults to `exclusive`. Immutable after
-             *     plan creation — create a new plan for the other mode.
+             *     (B2C convention). Optional; defaults to `exclusive`. Changeable
+             *     through an update until the plan is first sold.
              * @default exclusive
              * @example exclusive
              * @enum {string}
@@ -3047,13 +3067,13 @@ export interface components {
                 subscriptionId: string | null;
             } | null;
         };
-        /** @description A signed URL for the customer to update invoice details (billing address, VAT number, company name) */
+        /** @description A signed URL to the invoice page, where the name, company name, street, city, region and invoice note can be corrected */
         InvoiceUpdateLink: {
             /**
              * Format: uri
-             * @description Signed URL to the address update page.
-             *     Valid for a limited time (typically 24 hours).
-             * @example https://vatly.com/invoices/order_Hn5xWqVfKm8RjTgYbUcP/edit?signature=abc123...
+             * @description Signed URL to the invoice page with editing enabled.
+             *     Valid for 72 hours.
+             * @example https://billing.vatly.com/invoices/order_Hn5xWqVfKm8RjTgYbUcP?editable=1&expires=1767225600&grant=merchant&signature=3f6c0b9e...
              */
             href: string;
             /**
@@ -3180,6 +3200,26 @@ export interface components {
             subtotal: components["schemas"]["Money"];
             /** @description Tax breakdown by rate being refunded */
             taxes: components["schemas"]["TaxSummaryItem"][];
+            /**
+             * @description ID of the line on the original order (`originalOrderId`) that this
+             *     refund line reverses: the `id` of that `orderline`, and the `itemId`
+             *     a partial refund was requested for. Set on every refund line, including
+             *     those created before this field existed. A refund line on a partial
+             *     refund carries quantity 1 and an amount, not a number of refunded units.
+             * @example order_item_Jk4pQrSvWm8NjLhYbUcP
+             */
+            originalOrderLineId?: string | null;
+            /**
+             * @description The `productType` of the original order line.
+             * @example one_off_product
+             * @enum {string|null}
+             */
+            productType?: "one_off_product" | "subscription_plan" | "subscription" | "billing_details_verification" | "auth_request_product" | null;
+            /**
+             * @description The `productId` of the original order line. Null when that line has no product.
+             * @example one_off_product_Hn5xWqVfKm8RjTgYbUcP
+             */
+            productId?: string | null;
         };
         /** @description Request body for creating a partial refund */
         CreateRefundRequest: {
@@ -4062,6 +4102,15 @@ export interface components {
              * @enum {string}
              */
             productType?: "saas" | "ebook" | "digital_download" | "online_course" | "audiobook";
+            /**
+             * @description New tax behavior: `exclusive` (B2B convention) or `inclusive` (B2C
+             *     convention). Changeable only while the product has never been sold
+             *     (no order for it was ever paid); after that a
+             *     different value returns `409`. Create a new product for the other mode.
+             * @example inclusive
+             * @enum {string}
+             */
+            taxBehavior?: "exclusive" | "inclusive";
         };
         /**
          * @description Request body for submitting an update to a live subscription plan. Each
@@ -4071,8 +4120,8 @@ export interface components {
          *     update enters review (`updateStatus: pending`) before it takes effect (in test
          *     mode it is approved automatically).
          *
-         *     The interval cannot be changed once the plan has ever been used by a
-         *     subscription, active or not. The price stays changeable.
+         *     The interval and the tax behavior cannot be changed once the plan has ever
+         *     been used by a subscription, active or not. The price stays changeable.
          */
         UpdateSubscriptionPlanRequest: {
             /**
@@ -4105,6 +4154,15 @@ export interface components {
              * @enum {integer}
              */
             intervalCount?: 1;
+            /**
+             * @description New tax behavior: `exclusive` (B2B convention) or `inclusive` (B2C
+             *     convention). Changeable only while the plan has never been sold
+             *     (no subscription was ever started on it); after that a
+             *     different value returns `409`. Create a new plan for the other mode.
+             * @example inclusive
+             * @enum {string}
+             */
+            taxBehavior?: "exclusive" | "inclusive";
         };
         /** @description Simplified tax rate information */
         TaxSummaryRate: {
@@ -4413,15 +4471,23 @@ export interface components {
          *     - `400` Bad Request — malformed request (e.g. invalid JSON body)
          *     - `429` Too Many Requests — rate limit exceeded; the `Retry-After`
          *       header gives the number of seconds to wait before retrying
-         *     - `500` Internal Server Error — an unexpected error occurred; the
-         *       request can typically be retried
+         *     - `503` Service Unavailable with `code: service_unavailable` — Vatly
+         *       could not handle the request just now. Answered before the request
+         *       is processed, so nothing was done and nothing was stored under its
+         *       `Idempotency-Key`: retry the same request, with the same key, after
+         *       `Retry-After` seconds
+         *     - `500` Internal Server Error — an unexpected error occurred. A change
+         *       the request made may already have taken effect. A write sent with an
+         *       `Idempotency-Key` that was recorded replays this answer for that key
+         *       (`GET` requests ignore the key), so check the resource before
+         *       retrying with a new key
          *
          *     The body is always the standard `Error` shape.
          */
         UnexpectedError: {
             headers: {
                 /**
-                 * @description Present on `429` responses — seconds to wait before retrying.
+                 * @description Present on `429` and `503` responses — seconds to wait before retrying.
                  * @example 60
                  */
                 "Retry-After"?: number;
@@ -4436,7 +4502,12 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Unauthorized - Authentication credentials were missing or invalid */
+        /**
+         * @description Unauthorized - Authentication credentials were missing or invalid.
+         *     Common causes:
+         *     - No `Authorization: Bearer` header
+         *     - The key is unknown, revoked, or does not start with `live_` or `test_`
+         */
         Unauthorized: {
             headers: {
                 [name: string]: unknown;
@@ -4451,11 +4522,9 @@ export interface components {
             };
         };
         /**
-         * @description Forbidden - The API token is invalid or does not have permission for this operation.
+         * @description Forbidden - The API key is valid but may not perform this operation.
          *     Common causes:
-         *     - Token does not start with `live_` or `test_`
-         *     - Token has been revoked
-         *     - Attempting live operations on a non-live merchant account
+         *     - Attempting live operations on a merchant account without live mode
          */
         Forbidden: {
             headers: {
@@ -4464,7 +4533,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "message": "Auth token must start with live_ or test_."
+                 *       "message": "Live mode is not enabled on this merchant account."
                  *     }
                  */
                 "application/json": components["schemas"]["Error"];
@@ -4896,6 +4965,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidationError"];
+                };
+            };
+            /**
+             * @description Service Unavailable - Creating checkouts is temporarily paused by Vatly,
+             *     for example during an incident. Nothing was created, and the request was
+             *     not stored against its `Idempotency-Key`, so retrying the exact request
+             *     with the same key after the `Retry-After` interval is safe: once creation
+             *     resumes, the retry creates the checkout once. Retrieving checkouts,
+             *     their status, and customers returning from payments that already
+             *     started keep working; starting a new payment on an existing unpaid
+             *     hosted checkout is paused too until creation resumes.
+             *
+             *     A `503` with `code: service_unavailable` means Vatly could not handle
+             *     the request just now. It is also answered before
+             *     the request is processed: nothing was created or stored under the
+             *     `Idempotency-Key`, and the same retry after `Retry-After` is safe.
+             */
+            503: {
+                headers: {
+                    /**
+                     * @description Seconds to wait before retrying.
+                     * @example 60
+                     */
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Creating checkouts is temporarily unavailable. Please retry shortly."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: components["responses"]["UnexpectedError"];
@@ -6914,7 +7016,7 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "href": "https://vatly.com/invoices/order_Hn5xWqVfKm8RjTgYbUcP/edit?signature=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                     *       "href": "https://billing.vatly.com/invoices/order_Hn5xWqVfKm8RjTgYbUcP?editable=1&expires=1767225600&grant=merchant&signature=3f6c0b9e...",
                      *       "type": "text/html"
                      *     }
                      */

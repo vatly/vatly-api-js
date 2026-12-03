@@ -19,6 +19,7 @@ export {
   VatlyValidationError,
   VatlyRateLimitError,
   VatlyApiError,
+  VatlyServiceUnavailableError,
   VatlyConnectionError,
   VatlyTimeoutError,
   VatlyInvalidSignatureError,

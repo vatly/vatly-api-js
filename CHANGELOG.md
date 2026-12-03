@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- `RefundLine.originalOrderLineId`, `productType` and `productId`, also in
+  `refund.*` webhooks: the refunded order line's `id` (the `itemId` of a partial
+  refund request) and its product, so you can tell which product a refund was
+  for. Older refunds have them too.
+- `VatlyServiceUnavailableError` for `503` responses, with `retryAfter`. It
+  extends `VatlyApiError`, so existing `instanceof VatlyApiError` checks still
+  match. A `503` is answered before processing, so the SDK's automatic retry
+  with the same `Idempotency-Key` is safe.
+- `VatlyError.code` and `VatlyErrorBody.code`: the error body's machine-readable
+  `code`, such as `service_unavailable`. Unknown values are kept as is.
+- `UpdateOneOffProductRequest.taxBehavior` and
+  `UpdateSubscriptionPlanRequest.taxBehavior`: changeable until the product or
+  plan is first sold, `409` after that.
+
+### Changed
+
+- The OpenAPI snapshot and generated types match docs.vatly.com/openapi.yaml
+  (vatly-docs `0fae581`).
+
 ## 0.3.0-alpha.7
 
 ### Changed

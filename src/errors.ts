@@ -5,6 +5,8 @@
 
 export interface VatlyErrorBody {
   message?: string;
+  /** Machine-readable code, such as `service_unavailable`. More values may be added. */
+  code?: string;
   // ValidationError variant: field → array of messages.
   errors?: Record<string, string[]>;
   details?: Record<string, unknown>;
@@ -26,6 +28,8 @@ export class VatlyError extends Error {
   readonly url: string | undefined;
   readonly method: string | undefined;
   readonly details: Record<string, unknown> | undefined;
+  /** The body's machine-readable `code`, such as `service_unavailable`. Unknown values are kept as is. */
+  readonly code: string | undefined;
 
   constructor(message: string, ctx: VatlyErrorContext) {
     super(message);
@@ -35,6 +39,10 @@ export class VatlyError extends Error {
     this.url = ctx.url;
     this.method = ctx.method;
     this.details = typeof ctx.body === "object" && ctx.body !== null ? ctx.body.details : undefined;
+    this.code =
+      typeof ctx.body === "object" && ctx.body !== null && typeof ctx.body.code === "string"
+        ? ctx.body.code
+        : undefined;
   }
 }
 
@@ -101,6 +109,23 @@ export class VatlyApiError extends VatlyError {
   }
 }
 
+/**
+ * `503`: Vatly is temporarily unavailable (`code: "service_unavailable"`), or
+ * checkout creation is paused. Answered before the request is processed, so
+ * nothing was done and retrying the same request with the same
+ * `Idempotency-Key` after `retryAfter` seconds is safe.
+ */
+export class VatlyServiceUnavailableError extends VatlyApiError {
+  /** Seconds the server suggests waiting before retrying, parsed from `Retry-After`. */
+  readonly retryAfter: number | undefined;
+
+  constructor(ctx: VatlyErrorContext & { retryAfter?: number }) {
+    super(ctx, messageFrom(ctx) ?? "Vatly is temporarily unavailable.");
+    this.name = "VatlyServiceUnavailableError";
+    this.retryAfter = ctx.retryAfter;
+  }
+}
+
 /** Network-level failures (DNS, TLS, abort, etc.) — not an API response. */
 export class VatlyConnectionError extends VatlyError {
   override readonly cause: unknown;
@@ -155,6 +180,8 @@ export function errorFromResponse(ctx: VatlyErrorContext & { retryAfter?: number
       return new VatlyValidationError(ctx);
     case 429:
       return new VatlyRateLimitError(ctx);
+    case 503:
+      return new VatlyServiceUnavailableError(ctx);
     default:
       return new VatlyApiError(ctx);
   }

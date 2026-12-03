@@ -195,5 +195,34 @@ describe("webhook event factory", () => {
         constructWebhookEvent(`${raw} `, signature, SECRET, { now: FROZEN_NOW }),
       ).rejects.toThrow(/signature/i);
     });
+
+    it("keeps refund line order-line ids and unknown fields and enum values on a known event", async () => {
+      const line = {
+        resource: "refundline",
+        id: "refund_line_1",
+        originalOrderLineId: "order_item_1",
+        productType: "future_product_type",
+        productId: "one_off_product_1",
+        futureLineField: { nested: true },
+      };
+      const delivery = {
+        ...JSON.parse(orderPaidBody),
+        eventName: "refund.completed",
+        entityType: "refund",
+        entityId: "refund_1",
+        futureEnvelopeField: "x",
+        object: { resource: "refund", id: "refund_1", status: "future_status", lines: [line] },
+      };
+      const raw = JSON.stringify(delivery);
+      const event = await constructWebhookEvent(raw, await signed(raw), SECRET, {
+        now: FROZEN_NOW,
+      });
+      expect(event).toEqual({ ...delivery, known: true });
+      if (event.known && event.eventName === "refund.completed") {
+        expect(event.object.lines[0]?.originalOrderLineId).toBe("order_item_1");
+      } else {
+        throw new Error("expected a known refund.completed event");
+      }
+    });
   });
 });

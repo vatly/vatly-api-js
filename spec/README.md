@@ -1,12 +1,12 @@
 # Production spec provenance
 
-- Retrieved from <https://docs.vatly.com/openapi.yaml> on 2026-11-27.
+- Retrieved from <https://docs.vatly.com/openapi.yaml> on 2026-12-03.
 - Byte-identical to `vatly/vatly-docs/public/openapi.yaml` at upstream commit
-  [1d0baecd68b93de43195a774ea3c13cfb23de2a8](https://github.com/vatly/vatly-docs/commit/1d0baecd68b93de43195a774ea3c13cfb23de2a8)
-  ("Document checkout discounts and sync the OpenAPI spec").
+  [0fae581275c9ca08deec84c76600298e84292c88](https://github.com/vatly/vatly-docs/commit/0fae581275c9ca08deec84c76600298e84292c88)
+  ("Refund lines: document originalOrderLineId, productType and productId").
 - OpenAPI 3.1.0, API version 1.0. The upstream `x-generated-at` says 2026-05-28;
   it is not the retrieval date and is not treated as a freshness guarantee.
-- SHA-256: `75c539cd33a5d3f5629ae5c806b9e0158ebcd48c1ff5d2a96f95a4ca47ed167c`.
+- SHA-256: `59394944e8d336614eb99d266a7a227c2c40693a773ba554cdcfb9aa9412161c`.
 
 `openapi.yaml` here and at the repository root are verbatim copies. No contract
 patches or version downgrades are applied. `pnpm gen` refreshes both and generates
