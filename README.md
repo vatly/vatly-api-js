@@ -86,7 +86,7 @@ The `User-Agent` names every package between your app and Vatly, one
 `vendor/package/version` token each, the format all Vatly SDKs use:
 
 ```text
-getvatly/sdk/0.3.0-alpha.7 Node/22.11.0 getvatly/fluent/0.1.0-alpha.4 getvatly/better-auth/0.1.0-alpha.1
+getvatly/sdk/0.3.0-alpha.8 Node/22.11.0 getvatly/fluent/0.1.0-alpha.4 getvatly/better-auth/0.1.0-alpha.1
 ```
 
 A package that wraps a `VatlyClient` appends its own token, named after its npm
