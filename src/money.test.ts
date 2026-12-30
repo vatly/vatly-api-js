@@ -60,6 +60,19 @@ describe("Money", () => {
     expect(() => toMinorUnits({ value: "1.5", currency: "JPY" } as unknown as Money)).toThrow();
   });
 
+  it("keeps the sign of negative amounts, as on credit orders", () => {
+    // The API returns e.g. total "-39.00" on a paid credit order.
+    expect(toMinorUnits({ value: "-39.00", currency: "EUR" })).toBe(-3900n);
+    expect(toMinorUnits({ value: "-0.05", currency: "EUR" })).toBe(-5n);
+    expect(toMinorUnits({ value: "-100", currency: "JPY" } as unknown as Money)).toBe(-100n);
+    expect(fromMinorUnits(-3900n, "EUR").value).toBe("-39.00");
+    expect(fromMinorUnits(-5, "EUR").value).toBe("-0.05");
+    expect(fromMinorUnits(-100n, "JPY" as Money["currency"]).value).toBe("-100");
+    for (const value of ["--1.00", "-", "-.50", "1.00-", "+1.00"]) {
+      expect(() => toMinorUnits({ value, currency: "EUR" })).toThrow(VatlyInvalidArgumentError);
+    }
+  });
+
   it("moneyEquals is strict on both fields", () => {
     expect(
       moneyEquals({ value: "1.00", currency: "EUR" }, { value: "1.00", currency: "EUR" }),

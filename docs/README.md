@@ -181,7 +181,10 @@ import { toMinorUnits, fromMinorUnits } from "@getvatly/sdk";
 
 toMinorUnits({ value: "29.00", currency: "EUR" }); // → 2900n
 fromMinorUnits(2900n, "EUR");                       // → { value: "29.00", currency: "EUR" }
+toMinorUnits({ value: "-39.00", currency: "EUR" }); // → -3900n (credit orders)
 ```
+
+Both use the currency's own minor unit: 2 for EUR and USD, 0 for JPY.
 
 ## Requirements
 

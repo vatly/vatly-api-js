@@ -175,7 +175,9 @@ fromMinorUnits(2900n, "EUR"); // { value: "29.00", currency: "EUR" }
 ```
 
 Use `bigint` for large minor-unit counts; fractional/unsafe numeric counts are
-rejected. Helpers default to two fractional digits (optional `decimals` argument).
+rejected. Helpers use the currency's own minor unit (2 for EUR and USD, 0 for
+JPY; optional `decimals` argument). Negative amounts, as on credit orders, keep
+their sign: `"-39.00"` is `-3900n`.
 
 The API accepts Unicode domains and canonicalizes emails (lowercase local part
 and lowercase Punycode domain). `encodeEmail` / `encodeDomain` remain optional

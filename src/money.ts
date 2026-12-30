@@ -29,29 +29,32 @@ export function currencyDecimals(currency: string): number {
 /**
  * Convert a Money value to an integer count of minor units in its currency
  * (cents for EUR, yen for JPY). Returns a `bigint` to avoid precision loss on
- * large amounts. The result is always positive or zero; the spec's pattern
- * disallows negatives. Pass `decimals` only to override the currency's own.
+ * large amounts. A negative value, as on a credit order, gives a negative
+ * count, like vatly-api-php. Pass `decimals` only to override the currency's own.
  *
  * @example toMinorUnits({ value: "29.00", currency: "EUR" }) // -> 2900n
+ * @example toMinorUnits({ value: "-39.00", currency: "EUR" }) // -> -3900n
  */
 export function toMinorUnits(money: Money, decimals = currencyDecimals(money.currency)): bigint {
   if (!Number.isSafeInteger(decimals) || decimals < 0)
     throw new VatlyInvalidArgumentError("decimals must be a non-negative safe integer.");
-  if (!/^\d+(\.\d{1,})?$/.test(money.value)) {
+  const parts = /^(-?)(\d+)(?:\.(\d+))?$/.exec(money.value);
+  if (!parts) {
     throw new VatlyInvalidArgumentError(`Invalid Money value: ${money.value}`);
   }
-  const [whole, frac = ""] = money.value.split(".");
+  const [, sign, whole = "", frac = ""] = parts;
   if (frac.length > decimals) {
     throw new VatlyInvalidArgumentError(
       `Money value "${money.value}" has more than ${decimals} fractional digits.`,
     );
   }
-  const padded = frac.padEnd(decimals, "0");
-  return BigInt(whole + padded);
+  const minor = BigInt(whole + frac.padEnd(decimals, "0"));
+  return sign === "-" ? -minor : minor;
 }
 
 /**
- * Construct a Money value from a minor-unit integer count in `currency`.
+ * Construct a Money value from a minor-unit integer count in `currency`. A
+ * negative count gives a negative value, the inverse of {@link toMinorUnits}.
  *
  * @example fromMinorUnits(2900n, "EUR") // -> { value: "29.00", currency: "EUR" }
  */
@@ -67,13 +70,11 @@ export function fromMinorUnits<C extends Money["currency"]>(
       "Money minor units must be a safe integer; use bigint for large amounts.",
     );
   const big = typeof minor === "bigint" ? minor : BigInt(minor);
-  if (big < 0n) {
-    throw new VatlyInvalidArgumentError("Money minor units cannot be negative.");
-  }
-  const s = big.toString().padStart(decimals + 1, "0");
+  const negative = big < 0n;
+  const s = (negative ? -big : big).toString().padStart(decimals + 1, "0");
   const cut = s.length - decimals;
-  const value = decimals === 0 ? s : `${s.slice(0, cut)}.${s.slice(cut)}`;
-  return { value, currency };
+  const magnitude = decimals === 0 ? s : `${s.slice(0, cut)}.${s.slice(cut)}`;
+  return { value: negative ? `-${magnitude}` : magnitude, currency };
 }
 
 /** Strict equality on `value` and `currency` (no normalization). */

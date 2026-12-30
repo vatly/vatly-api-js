@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `toMinorUnits()` and `fromMinorUnits()` use the currency's own
   minor unit (0 for JPY, 3 for BHD) instead of always 2. EUR and USD are
   unchanged. Pass `decimals` to override.
+- **Breaking:** `toMinorUnits()` and `fromMinorUnits()` accept negative amounts
+  and keep the sign (`"-39.00"` is `-3900n`), like vatly-api-php. The API
+  returns negative totals on credit orders, which made `toMinorUnits()` throw
+  on real orders.
 - **Breaking:** `VatlyInvalidSignatureError` extends `VatlySdkError` instead of
   `Error`, and a signed body that isn't a delivery throws
   `VatlyInvalidWebhookPayloadError` instead of `VatlyInvalidSignatureError`.

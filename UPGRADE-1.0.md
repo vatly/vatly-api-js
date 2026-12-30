@@ -31,6 +31,9 @@ don't break code that uses the public API; see
 - `toMinorUnits()` and `fromMinorUnits()` now use the currency's own minor
   unit. Nothing changes for EUR and USD. If you passed `decimals` to work
   around the old default, you can drop it.
+- Negative amounts, which the API returns on credit orders, no longer throw:
+  `toMinorUnits()` returns a negative count and `fromMinorUnits()` accepts one.
+  Code that relied on the throw to reject negatives must check the sign itself.
 
 ## Webhooks
 
