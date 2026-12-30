@@ -1,3 +1,4 @@
+import { VatlyConfigurationError } from "./errors.js";
 export const VATLY_BASE_URL = "https://api.vatly.com/v1";
 
 /**
@@ -43,7 +44,10 @@ export interface VatlyClientOptions {
   maxRetries?: number;
   /** Inject a custom `fetch` implementation. Useful for tests. */
   fetch?: typeof fetch;
-  /** Optional extra headers to send with every request. */
+  /**
+   * Optional extra headers to send with every request. An `Idempotency-Key`
+   * here is ignored: pass `idempotencyKey` per request instead.
+   */
   defaultHeaders?: Record<string, string>;
   /**
    * Replaces the SDK's own tokens at the start of the `User-Agent` header.
@@ -115,7 +119,7 @@ function readEnvApiKey(): string | undefined {
 
 export function resolveConfig(options: VatlyClientOptions = {}): ResolvedConfig {
   if (isBrowser() && !options.dangerouslyAllowBrowser) {
-    throw new Error(
+    throw new VatlyConfigurationError(
       "Vatly: VatlyClient must not be instantiated in a browser. " +
         "API keys are secret and would leak to every visitor. " +
         "Use VatlyClient on a server (Node, Workers, Edge, Deno, Bun). " +
@@ -126,7 +130,7 @@ export function resolveConfig(options: VatlyClientOptions = {}): ResolvedConfig 
 
   const apiKey = options.apiKey ?? readEnvApiKey();
   if (!apiKey || apiKey.length === 0) {
-    throw new Error(
+    throw new VatlyConfigurationError(
       "Vatly: missing API key. Pass `apiKey` to VatlyClient or set the VATLY_API_KEY env var.",
     );
   }
@@ -134,10 +138,11 @@ export function resolveConfig(options: VatlyClientOptions = {}): ResolvedConfig 
   const mode = detectMode(apiKey);
 
   const baseUrl = options.baseUrl ?? VATLY_BASE_URL;
+  assertSecureBaseUrl(baseUrl);
 
   const fetchImpl = options.fetch ?? globalThis.fetch;
   if (typeof fetchImpl !== "function") {
-    throw new Error(
+    throw new VatlyConfigurationError(
       "Vatly: no `fetch` implementation found. Use Node 20+ or pass a custom `fetch`.",
     );
   }
@@ -148,10 +153,10 @@ export function resolveConfig(options: VatlyClientOptions = {}): ResolvedConfig 
       : (options.idempotencyKeyGenerator ?? defaultIdempotencyKeyGenerator);
 
   if (!Number.isFinite(options.timeoutMs ?? 30_000) || (options.timeoutMs ?? 30_000) < 0) {
-    throw new RangeError("timeoutMs must be finite and non-negative.");
+    throw new VatlyConfigurationError("timeoutMs must be finite and non-negative.");
   }
   if (!Number.isSafeInteger(options.maxRetries ?? 2) || (options.maxRetries ?? 2) < 0) {
-    throw new RangeError("maxRetries must be a non-negative safe integer.");
+    throw new VatlyConfigurationError("maxRetries must be a non-negative safe integer.");
   }
 
   return {
@@ -171,6 +176,27 @@ export function resolveConfig(options: VatlyClientOptions = {}): ResolvedConfig 
 }
 
 /**
+ * The API key travels in every request, so only https is allowed, except to a
+ * loopback host for local testing (like vatly-api-php's `setApiEndpoint()`).
+ */
+function assertSecureBaseUrl(baseUrl: string): void {
+  let url: URL;
+  try {
+    url = new URL(baseUrl);
+  } catch {
+    throw new VatlyConfigurationError(`Vatly: baseUrl is not a valid URL: ${baseUrl}`);
+  }
+  const loopback =
+    ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+    url.hostname.endsWith(".localhost");
+  if (url.protocol === "https:" || (url.protocol === "http:" && loopback)) return;
+  throw new VatlyConfigurationError(
+    "Vatly: baseUrl must use https (plain http is allowed only for localhost), " +
+      "because the API key is sent with every request.",
+  );
+}
+
+/**
  * Validate and parse a Vatly API key.
  *
  * Throws if the key doesn't match the `^(live|test)_[\w|]{18,}$` pattern.
@@ -179,7 +205,7 @@ export function resolveConfig(options: VatlyClientOptions = {}): ResolvedConfig 
 export function detectMode(apiKey: string): "live" | "test" {
   const match = API_KEY_REGEX.exec(apiKey);
   if (!match) {
-    throw new Error(
+    throw new VatlyConfigurationError(
       "Vatly: API key must start with `live_` or `test_` followed by at least 18 characters. " +
         "Production keys are issued at https://app.vatly.com.",
     );
@@ -193,7 +219,7 @@ function defaultIdempotencyKeyGenerator(): string {
   if (cryptoApi && typeof cryptoApi.randomUUID === "function") {
     return cryptoApi.randomUUID();
   }
-  throw new Error(
+  throw new VatlyConfigurationError(
     "Vatly: `crypto.randomUUID()` is unavailable. Provide a custom " +
       "`idempotencyKeyGenerator` or upgrade to Node 20+ / an edge runtime " +
       "that exposes Web Crypto.",

@@ -12,12 +12,14 @@
  * package or `tr46`.
  */
 
+import { VatlyInvalidArgumentError } from "./errors.js";
+
 const LOCAL_PART_DISALLOWED = /[^ -~]/;
 
 function splitEmail(email: string): { local: string; domain: string } {
   const at = email.lastIndexOf("@");
   if (at <= 0 || at === email.length - 1) {
-    throw new TypeError(`Invalid email address: ${email}`);
+    throw new VatlyInvalidArgumentError(`Invalid email address: ${email}`);
   }
   return { local: email.slice(0, at), domain: email.slice(at + 1) };
 }
@@ -26,7 +28,7 @@ function splitEmail(email: string): { local: string; domain: string } {
 export function encodeEmail(email: string): string {
   const { local, domain } = splitEmail(email);
   if (LOCAL_PART_DISALLOWED.test(local)) {
-    throw new TypeError(
+    throw new VatlyInvalidArgumentError(
       `Vatly: non-ASCII local-part in email (${email}). SMTPUTF8 / EAI is not supported.`,
     );
   }
@@ -66,6 +68,6 @@ function parseHostVia(urlStr: string, mode: "encode" | "decode"): string {
     }
     return host;
   } catch (err) {
-    throw new TypeError(`Vatly: invalid domain "${urlStr}"`);
+    throw new VatlyInvalidArgumentError(`Vatly: invalid domain "${urlStr}"`);
   }
 }

@@ -3,6 +3,7 @@ import {
   VatlyApiError,
   VatlyConnectionError,
   VatlyError,
+  VatlyInvalidArgumentError,
   VatlyTimeoutError,
   errorFromResponse,
 } from "./errors.js";
@@ -93,9 +94,12 @@ export async function performRequest<T>(
     Accept: "application/json",
     "User-Agent": [config.userAgent, ...config.versionStrings].join(" "),
   });
-  for (const headers of [config.defaultHeaders, options.headers]) {
-    for (const [key, value] of Object.entries(headers ?? {})) baseHeaders.set(key, value);
+  for (const [key, value] of Object.entries(config.defaultHeaders)) {
+    // A client-wide key would be reused by every mutation and replay them.
+    // Pass `idempotencyKey` per request instead.
+    if (key.toLowerCase() !== "idempotency-key") baseHeaders.set(key, value);
   }
+  for (const [key, value] of Object.entries(options.headers ?? {})) baseHeaders.set(key, value);
   let idempotencyKey = options.idempotencyKey ?? baseHeaders.get("Idempotency-Key") ?? undefined;
   if (
     idempotencyKey === undefined &&
@@ -126,7 +130,7 @@ export async function performRequest<T>(
   const serializedBody = req.body === undefined ? undefined : JSON.stringify(req.body);
   const timeoutMs = options.timeoutMs ?? config.timeoutMs;
   if (!Number.isFinite(timeoutMs) || timeoutMs < 0)
-    throw new RangeError("timeoutMs must be finite and non-negative.");
+    throw new VatlyInvalidArgumentError("timeoutMs must be finite and non-negative.");
 
   let lastError: unknown;
   const maxAttempts = retryable ? config.maxRetries + 1 : 1;

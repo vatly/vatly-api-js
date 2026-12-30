@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { VatlyInvalidSignatureError } from "../errors.js";
+import {
+  VatlyInvalidSignatureError,
+  VatlyInvalidWebhookPayloadError,
+  VatlyWebhookSecretNotConfiguredError,
+} from "../errors.js";
 import {
   VATLY_EVENT_ID_HEADER,
   VATLY_SIGNATURE_HEADER,
@@ -235,9 +239,29 @@ describe("webhook verify — v1 timestamped signature", () => {
       const bad = "not json";
       const header = await signedHeader(FROZEN_T, bad);
       await expect(constructEvent(bad, header, SECRET, { now: FROZEN_NOW })).rejects.toBeInstanceOf(
-        VatlyInvalidSignatureError,
+        VatlyInvalidWebhookPayloadError,
       );
     });
+
+    it("rejects a signed body without the envelope fields", async () => {
+      const bad = JSON.stringify({ id: "webhook_event_1", eventName: "order.paid" });
+      const header = await signedHeader(FROZEN_T, bad);
+      await expect(constructEvent(bad, header, SECRET, { now: FROZEN_NOW })).rejects.toBeInstanceOf(
+        VatlyInvalidWebhookPayloadError,
+      );
+    });
+
+    it.each([[""], ["   "], [[]], [undefined]])(
+      "reports a missing secret (%j) apart from a bad signature",
+      async (secret) => {
+        const header = await signedHeader(FROZEN_T, rawBody);
+        const error = await verifyWebhookSignature(rawBody, header, secret as unknown as string, {
+          now: FROZEN_NOW,
+        }).catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(VatlyWebhookSecretNotConfiguredError);
+        expect(error).toBeInstanceOf(VatlyInvalidSignatureError);
+      },
+    );
 
     it("verifies the `webhook.setup` verification delivery (typed as WebhookDelivery, no links)", async () => {
       // The setup handshake is a signed delivery like any other, but it is not a
@@ -330,7 +354,7 @@ describe("webhook verify — v1 timestamped signature", () => {
       const header = await signedHeader(FROZEN_T, rawBody);
       await expect(
         verifyWebhookSignature(rawBody, header, ["valid", ""], { now: FROZEN_NOW }),
-      ).rejects.toThrow(/non-empty strings/);
+      ).rejects.toThrow(VatlyWebhookSecretNotConfiguredError);
     });
 
     it("works through constructEvent + constructEventFromRequest too", async () => {

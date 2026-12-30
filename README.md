@@ -213,7 +213,11 @@ Verify **raw bytes**, not reserialized JSON. `Vatly-Signature` is
 `t=<unix seconds>,v1=<hex HMAC-SHA256 of "{t}.{rawBody}">`. Default clock-skew
 tolerance is 300 seconds; `{ toleranceSeconds: 0 }` disables freshness checks
 only for deliberate historical replay. Invalid signatures throw
-`VatlyInvalidSignatureError`. The request helper consumes the body.
+`VatlyInvalidSignatureError`; answer `400`. A missing, empty or blank secret
+throws its subclass `VatlyWebhookSecretNotConfiguredError`; answer `503` so Vatly
+retries once the secret is set. A correctly signed body that is not a delivery
+(not JSON, or no `id`, `eventName` or `object`) throws
+`VatlyInvalidWebhookPayloadError`. The request helper consumes the body.
 
 `VatlyWebhookEvent` is a disjoint union of `KnownWebhookEvent` (`known: true`)
 and `UnsupportedWebhookEvent` (`known: false`, arbitrary name, `object: unknown`).

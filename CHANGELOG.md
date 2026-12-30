@@ -16,8 +16,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `WebhookEventName.OrderChargebackCompleted` and
   `WebhookEventName.CustomerNewsletterConsentGiven`.
 
+- `VatlySdkError`, the root of everything the SDK throws, like vatly-api-php's
+  `VatlyException`. `VatlyError` (HTTP and network errors) extends it.
+- `VatlyConfigurationError` and `VatlyInvalidArgumentError` for client
+  configuration and invalid arguments.
+- `VatlyWebhookSecretNotConfiguredError`, a `VatlyInvalidSignatureError`, for a
+  missing, empty or blank webhook secret: answer `503` so Vatly retries.
+- `VatlyInvalidWebhookPayloadError` for a correctly signed body that is not
+  JSON or lacks `id`, `eventName` or `object`.
+- `currencyDecimals(currency)`.
+
 ### Changed
 
+- **Breaking:** `toMinorUnits()` and `fromMinorUnits()` use the currency's own
+  minor unit (0 for JPY, 3 for BHD) instead of always 2. EUR and USD are
+  unchanged. Pass `decimals` to override.
+- **Breaking:** `VatlyInvalidSignatureError` extends `VatlySdkError` instead of
+  `Error`, and a signed body that isn't a delivery throws
+  `VatlyInvalidWebhookPayloadError` instead of `VatlyInvalidSignatureError`.
+- **Breaking:** Configuration, Money, email and webhook-helper argument errors
+  throw `VatlyConfigurationError` or `VatlyInvalidArgumentError` instead of
+  `Error`, `TypeError` or `RangeError`.
+- **Breaking:** `baseUrl` must use https; plain http is allowed only for a
+  loopback host, so the API key never travels in clear text.
+- **Breaking:** An `Idempotency-Key` in `defaultHeaders` is ignored. It was sent
+  with every request, so mutations replayed each other. Pass `idempotencyKey`
+  per request.
+- Webhook secrets are trimmed before the blank check.
+- Comments no longer suggest deduplicating on the unsigned `Vatly-Event-Id`
+  header; dedupe on the signed `event.id`.
 - The OpenAPI snapshot and generated types match docs.vatly.com/openapi.yaml.
   New: `Customer.newsletterConsent`, `CheckoutProduct.discounts`,
   `Order.cancellationReason: subscription_canceled`, the `account_suspended`

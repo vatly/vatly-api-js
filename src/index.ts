@@ -11,6 +11,9 @@ export {
 } from "./config.js";
 
 export {
+  VatlySdkError,
+  VatlyConfigurationError,
+  VatlyInvalidArgumentError,
   VatlyError,
   VatlyAuthError,
   VatlyForbiddenError,
@@ -23,12 +26,15 @@ export {
   VatlyConnectionError,
   VatlyTimeoutError,
   VatlyInvalidSignatureError,
+  VatlyWebhookSecretNotConfiguredError,
+  VatlyInvalidWebhookPayloadError,
   type VatlyErrorBody,
 } from "./errors.js";
 
 export {
   type Money,
   toMinorUnits,
+  currencyDecimals,
   fromMinorUnits,
   moneyEquals,
 } from "./money.js";

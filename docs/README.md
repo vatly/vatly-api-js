@@ -130,7 +130,9 @@ return-type inventory is in the [operation reference](API.md).
 
 ## Error handling
 
-Every non-2xx response maps to a typed error extending `VatlyError`.
+Everything the SDK throws extends `VatlySdkError`. Every non-2xx response and
+network failure is a `VatlyError` (with `.status`, `0` for network failures);
+the other classes cover configuration, invalid arguments and webhooks.
 
 | Name | Status | Description |
 | --- | --- | --- |
@@ -143,6 +145,10 @@ Every non-2xx response maps to a typed error extending `VatlyError`.
 | `VatlyServiceUnavailableError` | `503` | Temporarily unavailable, before processing; exposes `.retryAfter` (seconds). Extends `VatlyApiError`. |
 | `VatlyApiError` | other | Any other API error. |
 | `VatlyConnectionError` / `VatlyTimeoutError` | — | Network failure / timeout. |
+| `VatlyConfigurationError` | — | Missing or malformed API key, a non-https `baseUrl`, invalid client options, a test helper called with a live key, or a runtime without `fetch` or Web Crypto. Not a `VatlyError`. |
+| `VatlyInvalidArgumentError` | — | An invalid value passed to an SDK function, such as a malformed Money value. Not a `VatlyError`. |
+| `VatlyInvalidSignatureError` | — | A webhook signature failed verification. Its subclass `VatlyWebhookSecretNotConfiguredError` means no secret is set. Not a `VatlyError`. |
+| `VatlyInvalidWebhookPayloadError` | — | A signed webhook body is not a valid delivery. Not a `VatlyError`. |
 
 Errors include the request method and URL, and `.code` when the body has one,
 such as `service_unavailable`. More codes may be added. Resource and list methods also raise

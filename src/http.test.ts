@@ -142,6 +142,30 @@ describe("http", () => {
       expect(calls[0]!.headers["idempotency-key"]).toBeDefined();
     });
 
+    it("ignores a client-wide Idempotency-Key so mutations are never replayed", async () => {
+      const { fetch, calls } = makeFetchSequence([
+        { status: 201, body: { id: "c1" } },
+        { status: 201, body: { id: "c2" } },
+        { status: 200, body: { id: "c1" } },
+      ]);
+      const client = new VatlyClient({
+        apiKey: TEST_API_KEY,
+        baseUrl: "https://api.example.com/v1",
+        fetch,
+        maxRetries: 0,
+        clientInfo: false,
+        defaultHeaders: { "idempotency-key": "shared", "X-Trace": "t1" },
+      });
+      await client.checkouts.create(aCreateCheckoutRequest());
+      await client.checkouts.create(aCreateCheckoutRequest());
+      await client.checkouts.get("checkout_1");
+      const keys = calls.map((c) => c.headers["idempotency-key"]);
+      expect(keys[0]).not.toBe("shared");
+      expect(keys[1]).not.toBe(keys[0]);
+      expect(keys[2]).toBeUndefined();
+      expect(calls[0]!.headers["x-trace"]).toBe("t1");
+    });
+
     it("does NOT auto-generate for GET", async () => {
       const { fetch, calls } = makeFetchSequence([{ status: 200, body: {} }]);
       const client = makeClient({ fetch });

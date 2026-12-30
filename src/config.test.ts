@@ -6,6 +6,7 @@ import {
   detectRuntime,
   resolveConfig,
 } from "./config.js";
+import { VatlyConfigurationError } from "./errors.js";
 
 // Matches ^(live|test)_[\w|]{18,}$ — at least 18 chars after the prefix.
 const VALID_LIVE_KEY = "live_abcdefghij0123456789";
@@ -48,10 +49,14 @@ describe("config", () => {
   describe("resolveConfig", () => {
     it("rejects retry and timeout options that would skip requests or overflow arithmetic", () => {
       for (const maxRetries of [-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY]) {
-        expect(() => resolveConfig({ apiKey: VALID_TEST_KEY, maxRetries })).toThrow(RangeError);
+        expect(() => resolveConfig({ apiKey: VALID_TEST_KEY, maxRetries })).toThrow(
+          VatlyConfigurationError,
+        );
       }
       for (const timeoutMs of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
-        expect(() => resolveConfig({ apiKey: VALID_TEST_KEY, timeoutMs })).toThrow(RangeError);
+        expect(() => resolveConfig({ apiKey: VALID_TEST_KEY, timeoutMs })).toThrow(
+          VatlyConfigurationError,
+        );
       }
     });
 
@@ -67,6 +72,22 @@ describe("config", () => {
       });
       expect(cfg.baseUrl).toBe("https://example.com/api");
     });
+
+    it.each(["http://api.example.com/v1", "ftp://example.com", "not a url"])(
+      "refuses %s as baseUrl so the API key never travels in clear text",
+      (baseUrl) => {
+        expect(() => resolveConfig({ apiKey: VALID_TEST_KEY, baseUrl })).toThrow(
+          VatlyConfigurationError,
+        );
+      },
+    );
+
+    it.each(["http://localhost:8000/v1", "http://127.0.0.1/v1", "http://[::1]:8000/v1"])(
+      "allows plain http to loopback %s",
+      (baseUrl) => {
+        expect(resolveConfig({ apiKey: VALID_TEST_KEY, baseUrl }).baseUrl).toBe(baseUrl);
+      },
+    );
 
     it("strips trailing slashes from baseUrl", () => {
       const cfg = resolveConfig({ apiKey: VALID_TEST_KEY, baseUrl: "https://example.com/api/" });

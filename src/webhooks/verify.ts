@@ -6,7 +6,7 @@
  *   Header:   Vatly-Signature: t=<unix_seconds>,v1=<hex_hmac_sha256>[,vN=...]
  *   HMAC:     hash_hmac('sha256', "{t}.{rawBody}", $secret)
  *   Body:     the exact byte string sent on the wire (single json_encode pass)
- *   Event id: Vatly-Event-Id: <eventId> — stable across retries, use for dedup
+ *   Event id: Vatly-Event-Id: <eventId> — NOT signed; dedupe on the signed `event.id`
  *
  * Receivers MUST verify against the raw body bytes. Reserialised JSON changes
  * the bytes (whitespace, key order, number formatting) and breaks the HMAC.
@@ -18,8 +18,9 @@
  *
  * Dedup is the caller's job. The SDK has no persistence; it cannot remember
  * which events it has already verified. To get full replay defense, key your
- * own store on `Vatly-Event-Id` (also surfaced in the payload as `event.id`,
- * stable across retries) and skip events you've already processed.
+ * own store on the signed payload's `event.id` (stable across retries) and skip
+ * events you've already processed. Never dedupe on the `Vatly-Event-Id`
+ * header: it is outside the signature, so anyone can change it.
  *
  * Forward compat: the header carries `v1=` today; future algorithm rotation
  * will ship `v1=...,v2=...` simultaneously. We verify any version we recognize
@@ -29,7 +30,13 @@
  * Deno, and Bun. `node:crypto` is deliberately NOT used.
  */
 
-import { VatlyInvalidSignatureError } from "../errors.js";
+import {
+  VatlyConfigurationError,
+  VatlyInvalidArgumentError,
+  VatlyInvalidSignatureError,
+  VatlyInvalidWebhookPayloadError,
+  VatlyWebhookSecretNotConfiguredError,
+} from "../errors.js";
 import type { WebhookDelivery } from "../types.js";
 
 export type RawBody = string | ArrayBuffer | ArrayBufferView | Uint8Array;
@@ -38,8 +45,8 @@ export type RawBody = string | ArrayBuffer | ArrayBufferView | Uint8Array;
 export const VATLY_SIGNATURE_HEADER = "Vatly-Signature";
 
 /**
- * HTTP header carrying the per-event id. Stable across retry attempts; use
- * for receiver-side dedup independent of signature freshness.
+ * HTTP header carrying the per-event id, stable across retry attempts. It is
+ * not covered by the signature: log it, but dedupe on the signed `event.id`.
  */
 export const VATLY_EVENT_ID_HEADER = "Vatly-Event-Id";
 
@@ -59,7 +66,7 @@ export interface VerifyOptions {
    *
    * This is a stateless freshness check — it bounds how long a leaked
    * signature is replayable, but does NOT prevent replays within the window.
-   * For full replay defense, dedupe on `Vatly-Event-Id` in your own store.
+   * For full replay defense, dedupe on the signed `event.id` in your own store.
    */
   toleranceSeconds?: number;
   /**
@@ -104,7 +111,7 @@ export async function verifyWebhookSignature(
   // Freshness check — `t` is bound into the HMAC, so a stale `t` also produces
   // a mismatched signature. We still check explicitly so the failure mode is
   // clear in errors and logs. NB: stateless; does NOT prevent replays inside
-  // the tolerance window (dedupe on Vatly-Event-Id for that).
+  // the tolerance window (dedupe on the signed `event.id` for that).
   const tolerance = options?.toleranceSeconds ?? DEFAULT_TOLERANCE_SECONDS;
   if (tolerance > 0) {
     const now = options?.now ? options.now() : Math.floor(Date.now() / 1000);
@@ -132,16 +139,20 @@ export async function verifyWebhookSignature(
   }
 }
 
-function normalizeSecrets(secret: string | readonly string[]): readonly string[] {
+function normalizeSecrets(
+  secret: string | readonly string[] | null | undefined,
+): readonly string[] {
   const list = typeof secret === "string" ? [secret] : secret;
   if (!Array.isArray(list) || list.length === 0) {
-    throw new VatlyInvalidSignatureError(
+    throw new VatlyWebhookSecretNotConfiguredError(
       "Webhook secret must be a non-empty string or non-empty array of strings.",
     );
   }
   for (const s of list) {
-    if (typeof s !== "string" || s.length === 0) {
-      throw new VatlyInvalidSignatureError("Webhook secret entries must all be non-empty strings.");
+    if (typeof s !== "string" || s.trim().length === 0) {
+      throw new VatlyWebhookSecretNotConfiguredError(
+        "Webhook secret entries must all be non-blank strings.",
+      );
     }
   }
   return list;
@@ -182,11 +193,26 @@ export async function constructEvent(
   await verifyWebhookSignature(rawBody, signatureHeader, secret, options);
   const text =
     typeof rawBody === "string" ? rawBody : new TextDecoder().decode(toUint8Array(rawBody));
+  let parsed: unknown;
   try {
-    return JSON.parse(text) as WebhookDelivery;
+    parsed = JSON.parse(text);
   } catch {
-    throw new VatlyInvalidSignatureError("Webhook body is not valid JSON.");
+    throw new VatlyInvalidWebhookPayloadError("Webhook body is not valid JSON.");
   }
+  const envelope = parsed as Partial<WebhookDelivery> | null;
+  if (
+    typeof envelope !== "object" ||
+    envelope === null ||
+    typeof envelope.id !== "string" ||
+    typeof envelope.eventName !== "string" ||
+    typeof envelope.object !== "object" ||
+    envelope.object === null
+  ) {
+    throw new VatlyInvalidWebhookPayloadError(
+      "Webhook body is missing the `id`, `eventName` or `object` field.",
+    );
+  }
+  return envelope as WebhookDelivery;
 }
 
 /**
@@ -258,7 +284,9 @@ export async function computeSignatureV1(
   timestamp: number,
 ): Promise<string> {
   if (!Number.isFinite(timestamp) || timestamp < 0 || !Number.isInteger(timestamp)) {
-    throw new TypeError(`timestamp must be a non-negative integer, got ${timestamp}`);
+    throw new VatlyInvalidArgumentError(
+      `timestamp must be a non-negative integer, got ${timestamp}`,
+    );
   }
   return computeHmacHex(buildSigningInput(timestamp, rawBody), secret);
 }
@@ -289,7 +317,7 @@ function buildSigningInput(timestamp: number, rawBody: RawBody): Uint8Array {
 async function computeHmacHex(input: Uint8Array, secret: string): Promise<string> {
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) {
-    throw new Error(
+    throw new VatlyConfigurationError(
       "Vatly: globalThis.crypto.subtle is unavailable. " +
         "Use Node 20+ or a runtime that exposes Web Crypto.",
     );
@@ -311,7 +339,7 @@ function toUint8Array(input: RawBody): Uint8Array {
   if (ArrayBuffer.isView(input)) {
     return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
   }
-  throw new TypeError("rawBody must be a string, ArrayBuffer, or ArrayBufferView.");
+  throw new VatlyInvalidArgumentError("rawBody must be a string, ArrayBuffer, or ArrayBufferView.");
 }
 
 function copyToArrayBuffer(view: Uint8Array): ArrayBuffer {

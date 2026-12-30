@@ -8,6 +8,7 @@
  * cursor and pass it back to the same list method.
  */
 
+import { VatlySdkError } from "./errors.js";
 import type { PaginationLinks } from "./types.js";
 
 export interface PaginatedList<T> {
@@ -48,7 +49,8 @@ export async function* paginate<T, P extends ListParams = ListParams>(
 
     if (!page.links.next) return;
     const next = extractStartingAfter(page.links.next.href);
-    if (!next || seen.has(next)) throw new Error("Vatly: invalid or repeated pagination cursor.");
+    if (!next || seen.has(next))
+      throw new VatlySdkError("Vatly: invalid or repeated pagination cursor.");
     seen.add(next);
     cursor = next;
   }
