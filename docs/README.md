@@ -184,7 +184,9 @@ fromMinorUnits(2900n, "EUR");                       // → { value: "29.00", cur
 toMinorUnits({ value: "-39.00", currency: "EUR" }); // → -3900n (credit orders)
 ```
 
-Both use the currency's own minor unit: 2 for EUR and USD, 0 for JPY.
+Both use the currency's own minor unit: 2 for EUR and USD, 0 for JPY. Negative
+values only appear in responses, such as credit orders; request amounts are
+never negative.
 
 ## Requirements
 
