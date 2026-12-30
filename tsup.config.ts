@@ -9,7 +9,8 @@ export default defineConfig({
   dts: true,
   clean: true,
   sourcemap: true,
-  splitting: false,
+  // One shared chunk, so both entries throw the same error classes (instanceof works across them).
+  splitting: true,
   treeshake: true,
   target: "es2022",
   platform: "neutral",

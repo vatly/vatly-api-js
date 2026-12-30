@@ -58,6 +58,12 @@ async function main() {
     assert.equal(event.eventName, "subscription.updated");
     assert.equal(event.reason, "renewed");
     assert.equal(event.object.id, "sub_1");
+    // Both entries share one copy of the error classes, so instanceof works across them.
+    assert.equal(hooks.VatlyInvalidSignatureError, sdk.VatlyInvalidSignatureError);
+    const refused = await hooks.constructWebhookEvent(body, "t=" + t + ",v1=00", "test-signing-secret").catch(error => error);
+    assert(refused instanceof sdk.VatlyInvalidSignatureError && refused instanceof sdk.VatlySdkError);
+    const unconfigured = await hooks.constructWebhookEvent(body, null, "  ").catch(error => error);
+    assert(unconfigured instanceof sdk.VatlyWebhookSecretNotConfiguredError);
   } finally { await new Promise(resolve => server.close(resolve)); }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

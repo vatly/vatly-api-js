@@ -263,6 +263,12 @@ describe("webhook verify — v1 timestamped signature", () => {
       },
     );
 
+    it("reports a missing secret before a missing signature header, like vatly-api-php", async () => {
+      await expect(verifyWebhookSignature(rawBody, null, "")).rejects.toBeInstanceOf(
+        VatlyWebhookSecretNotConfiguredError,
+      );
+    });
+
     it("verifies the `webhook.setup` verification delivery (typed as WebhookDelivery, no links)", async () => {
       // The setup handshake is a signed delivery like any other, but it is not a
       // persisted WebhookEvent: `eventName` is `webhook.setup` and `links` is absent.

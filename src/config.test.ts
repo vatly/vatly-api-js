@@ -73,14 +73,18 @@ describe("config", () => {
       expect(cfg.baseUrl).toBe("https://example.com/api");
     });
 
-    it.each(["http://api.example.com/v1", "ftp://example.com", "not a url"])(
-      "refuses %s as baseUrl so the API key never travels in clear text",
-      (baseUrl) => {
-        expect(() => resolveConfig({ apiKey: VALID_TEST_KEY, baseUrl })).toThrow(
-          VatlyConfigurationError,
-        );
-      },
-    );
+    it.each([
+      "http://api.example.com/v1",
+      "ftp://example.com",
+      "not a url",
+      "http://app.localhost/v1",
+      "http://localhost.evil.com/v1",
+      "http://127.0.0.2/v1",
+    ])("refuses %s as baseUrl so the API key never travels in clear text", (baseUrl) => {
+      expect(() => resolveConfig({ apiKey: VALID_TEST_KEY, baseUrl })).toThrow(
+        VatlyConfigurationError,
+      );
+    });
 
     it.each(["http://localhost:8000/v1", "http://127.0.0.1/v1", "http://[::1]:8000/v1"])(
       "allows plain http to loopback %s",

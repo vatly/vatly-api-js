@@ -130,7 +130,7 @@ return-type inventory is in the [operation reference](API.md).
 
 ## Error handling
 
-Everything the SDK throws extends `VatlySdkError`. Every non-2xx response and
+Every error the SDK raises extends `VatlySdkError`. Every non-2xx response and
 network failure is a `VatlyError` (with `.status`, `0` for network failures);
 the other classes cover configuration, invalid arguments and webhooks.
 

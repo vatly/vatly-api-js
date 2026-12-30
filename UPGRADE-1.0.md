@@ -41,9 +41,12 @@ don't break code that uses the public API; see
   `VatlyWebhookSecretNotConfiguredError`. It extends
   `VatlyInvalidSignatureError`, so existing handlers keep working; answer `503`
   for it so Vatly retries once the secret is set.
-- A correctly signed body that isn't JSON, or lacks `id`, `eventName` or
-  `object`, throws `VatlyInvalidWebhookPayloadError` instead of
-  `VatlyInvalidSignatureError`. Catch both and answer `400`.
+- A correctly signed body that isn't JSON now throws
+  `VatlyInvalidWebhookPayloadError` instead of `VatlyInvalidSignatureError`.
+  A body that lacks `id`, `eventName` or `object` was accepted before and is
+  now refused with the same error; real Vatly deliveries always carry all
+  three, but test fixtures you sign yourself may need an `id`. Catch both
+  errors and answer `400`.
 - Dedupe on the signed `event.id`, never on the `Vatly-Event-Id` header.
 - Handle the new events `order.chargeback_completed` and
   `customer.newsletter_consent_given`, or let your `default` branch

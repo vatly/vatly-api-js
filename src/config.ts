@@ -186,9 +186,7 @@ function assertSecureBaseUrl(baseUrl: string): void {
   } catch {
     throw new VatlyConfigurationError(`Vatly: baseUrl is not a valid URL: ${baseUrl}`);
   }
-  const loopback =
-    ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
-    url.hostname.endsWith(".localhost");
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   if (url.protocol === "https:" || (url.protocol === "http:" && loopback)) return;
   throw new VatlyConfigurationError(
     "Vatly: baseUrl must use https (plain http is allowed only for localhost), " +

@@ -1,3 +1,4 @@
+import { VatlyInvalidArgumentError } from "../errors.js";
 import type { RequestOptions } from "../http.js";
 import type { ListParams, PaginatedList } from "../pagination.js";
 import type { Checkout, CreateCheckoutRequest } from "../types.js";
@@ -20,13 +21,13 @@ export class CheckoutsResource extends BaseResource {
    * POST /checkouts
    * `products[].trialDays` must be at least 1 and is only allowed on subscription
    * plans; omit it or pass `null` for no trial. A value below 1 is rejected with a
-   * `RangeError` before any request is sent.
+   * `VatlyInvalidArgumentError` before any request is sent.
    */
   create(body: CreateCheckoutRequest, opts?: RequestOptions): Promise<Checkout> {
     const invalid = body.products.find((p) => typeof p.trialDays === "number" && p.trialDays < 1);
     if (invalid) {
       return Promise.reject(
-        new RangeError(
+        new VatlyInvalidArgumentError(
           `Vatly: products[].trialDays must be at least 1 (got ${invalid.trialDays}). Omit it or pass null for no trial.`,
         ),
       );

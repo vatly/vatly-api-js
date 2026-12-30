@@ -15,7 +15,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `customer.newsletter_consent_given` (a `Customer`), with
   `WebhookEventName.OrderChargebackCompleted` and
   `WebhookEventName.CustomerNewsletterConsentGiven`.
-
 - `VatlySdkError`, the root of everything the SDK throws, like vatly-api-php's
   `VatlyException`. `VatlyError` (HTTP and network errors) extends it.
 - `VatlyConfigurationError` and `VatlyInvalidArgumentError` for client
@@ -24,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   missing, empty or blank webhook secret: answer `503` so Vatly retries.
 - `VatlyInvalidWebhookPayloadError` for a correctly signed body that is not
   JSON or lacks `id`, `eventName` or `object`.
-- `currencyDecimals(currency)`.
+- `currencyDecimals(currency)`, and the `NewsletterConsent` type.
 - A backward-compatibility policy in `docs/README.md` and an upgrade guide,
   `UPGRADE-1.0.md`.
 
@@ -38,8 +37,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   returns negative totals on credit orders, which made `toMinorUnits()` throw
   on real orders.
 - **Breaking:** `VatlyInvalidSignatureError` extends `VatlySdkError` instead of
-  `Error`, and a signed body that isn't a delivery throws
-  `VatlyInvalidWebhookPayloadError` instead of `VatlyInvalidSignatureError`.
+  `Error`. A signed body that isn't JSON throws
+  `VatlyInvalidWebhookPayloadError` instead of `VatlyInvalidSignatureError`,
+  and one without `id`, `eventName` or `object`, accepted before, now throws it
+  too. The `products[].trialDays` check in `checkouts.create()` throws
+  `VatlyInvalidArgumentError` instead of `RangeError`. A missing webhook secret
+  is reported before a missing signature header.
 - **Breaking:** Configuration, Money, email and webhook-helper argument errors
   throw `VatlyConfigurationError` or `VatlyInvalidArgumentError` instead of
   `Error`, `TypeError` or `RangeError`.

@@ -90,10 +90,11 @@ export async function verifyWebhookSignature(
   secret: string | readonly string[],
   options?: VerifyOptions,
 ): Promise<void> {
+  // Check the secret first, like vatly-api-php: a missing secret is a 503, whatever the request.
+  const secrets = normalizeSecrets(secret);
   if (typeof signatureHeader !== "string" || signatureHeader.length === 0) {
     throw new VatlyInvalidSignatureError("Missing webhook signature.");
   }
-  const secrets = normalizeSecrets(secret);
 
   const parsed = parseSignatureHeader(signatureHeader);
 
