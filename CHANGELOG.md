@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- `customers.listOrders(customerId, params?)` and `listAllOrders()` for
+  `GET /customers/{customerId}/orders`, newest first.
+- Webhook events `order.chargeback_completed` (a `Chargeback`) and
+  `customer.newsletter_consent_given` (a `Customer`), with
+  `WebhookEventName.OrderChargebackCompleted` and
+  `WebhookEventName.CustomerNewsletterConsentGiven`.
+
+### Changed
+
+- The OpenAPI snapshot and generated types match docs.vatly.com/openapi.yaml.
+  New: `Customer.newsletterConsent`, `CheckoutProduct.discounts`,
+  `Order.cancellationReason: subscription_canceled`, the `account_suspended`
+  error code on `403`, and a `409` with
+  `details.retry_with_new_idempotency_key` on simulate-payment.
+
 ## 0.3.0-alpha.8
 
 ### Added

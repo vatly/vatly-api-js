@@ -30,6 +30,7 @@
 import type {
   Chargeback,
   Checkout,
+  Customer,
   OneOffProduct,
   Order,
   Refund,
@@ -54,6 +55,7 @@ export const WebhookEventName = {
   OrderPaid: "order.paid",
   OrderCanceled: "order.canceled",
   OrderChargebackReceived: "order.chargeback_received",
+  OrderChargebackCompleted: "order.chargeback_completed",
   OrderChargebackReversed: "order.chargeback_reversed",
   OrderPaymentFailed: "order.payment_failed",
   RefundCompleted: "refund.completed",
@@ -82,6 +84,7 @@ export const WebhookEventName = {
   CheckoutFailed: "checkout.failed",
   CheckoutCanceled: "checkout.canceled",
   CheckoutExpired: "checkout.expired",
+  CustomerNewsletterConsentGiven: "customer.newsletter_consent_given",
   /**
    * Verification call sent when an endpoint is registered or its URL changes.
    * Delivered as a normal signed webhook with `entityType: "webhook"`; just
@@ -110,6 +113,7 @@ interface EventObjectMap {
   "order.canceled": Order;
   "order.payment_failed": Order;
   "order.chargeback_received": Chargeback;
+  "order.chargeback_completed": Chargeback;
   "order.chargeback_reversed": Chargeback;
   "refund.completed": Refund;
   "refund.failed": Refund;
@@ -137,6 +141,7 @@ interface EventObjectMap {
   "checkout.failed": Checkout;
   "checkout.canceled": Checkout;
   "checkout.expired": Checkout;
+  "customer.newsletter_consent_given": Customer;
   "webhook.setup": Webhook;
 }
 

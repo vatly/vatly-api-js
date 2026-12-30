@@ -63,6 +63,7 @@ const cases: Record<string, Case> = {
       c.customers.createPortalSession(ids.customerId, { returnUrl: "https://example.com/account" }),
     { returnUrl: "https://example.com/account" },
   ],
+  listCustomerOrders: [(c) => c.customers.listOrders(ids.customerId)],
   listCustomerSubscriptions: [(c) => c.customers.listSubscriptions(ids.customerId)],
   getCustomerSubscription: [(c) => c.customers.getSubscription(ids.customerId, ids.subscriptionId)],
   listOneOffProducts: [(c) => c.oneOffProducts.list()],

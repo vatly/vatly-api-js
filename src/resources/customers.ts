@@ -5,6 +5,7 @@ import type {
   CreatePortalSessionRequest,
   Customer,
   CustomerListParams,
+  Order,
   PortalSession,
   Subscription,
   UpdateCustomerRequest,
@@ -100,6 +101,30 @@ export class CustomersResource extends BaseResource {
       params,
       opts,
     );
+  }
+
+  /** Orders of this customer, newest first. An unknown customer returns an empty list. */
+  listOrders(
+    customerId: string,
+    params: ListParams = {},
+    opts?: RequestOptions,
+  ): Promise<PaginatedList<Order>> {
+    return this.request<PaginatedList<Order>>(
+      {
+        method: "GET",
+        path: `/customers/${encodeURIComponent(customerId)}/orders`,
+        query: params as Record<string, unknown>,
+      },
+      opts,
+    );
+  }
+
+  listAllOrders(
+    customerId: string,
+    params: ListParams = {},
+    opts?: RequestOptions,
+  ): AsyncIterableIterator<Order> {
+    return this.paginateAll<Order>((p, o) => this.listOrders(customerId, p, o), params, opts);
   }
 
   getSubscription(
