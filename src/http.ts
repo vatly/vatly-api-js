@@ -1,6 +1,7 @@
 import type { ResolvedConfig } from "./config.js";
 import {
   VatlyApiError,
+  VatlyConfigurationError,
   VatlyConnectionError,
   VatlyError,
   VatlyInvalidArgumentError,
@@ -97,9 +98,24 @@ export async function performRequest<T>(
   for (const [key, value] of Object.entries(config.defaultHeaders)) {
     // A client-wide key would be reused by every mutation and replay them.
     // Pass `idempotencyKey` per request instead.
-    if (key.toLowerCase() !== "idempotency-key") baseHeaders.set(key, value);
+    if (key.toLowerCase() === "idempotency-key") continue;
+    try {
+      baseHeaders.set(key, value);
+    } catch (cause) {
+      throw new VatlyConfigurationError(`Vatly: defaultHeaders has an invalid header "${key}".`, {
+        cause,
+      });
+    }
   }
-  for (const [key, value] of Object.entries(options.headers ?? {})) baseHeaders.set(key, value);
+  for (const [key, value] of Object.entries(options.headers ?? {})) {
+    try {
+      baseHeaders.set(key, value);
+    } catch (cause) {
+      throw new VatlyInvalidArgumentError(`Vatly: headers has an invalid header "${key}".`, {
+        cause,
+      });
+    }
+  }
   let idempotencyKey = options.idempotencyKey ?? baseHeaders.get("Idempotency-Key") ?? undefined;
   if (
     idempotencyKey === undefined &&
@@ -127,7 +143,15 @@ export async function performRequest<T>(
     baseHeaders.set("Idempotency-Key", idempotencyKey!);
   }
 
-  const serializedBody = req.body === undefined ? undefined : JSON.stringify(req.body);
+  let serializedBody: string | undefined;
+  try {
+    serializedBody = req.body === undefined ? undefined : JSON.stringify(req.body);
+  } catch (cause) {
+    // e.g. a bigint or a circular reference in the request body.
+    throw new VatlyInvalidArgumentError("Vatly: the request body cannot be serialized to JSON.", {
+      cause,
+    });
+  }
   const timeoutMs = options.timeoutMs ?? config.timeoutMs;
   if (!Number.isFinite(timeoutMs) || timeoutMs < 0)
     throw new VatlyInvalidArgumentError("timeoutMs must be finite and non-negative.");

@@ -2,7 +2,7 @@ import { VatlyInvalidArgumentError } from "../errors.js";
 import type { RequestOptions } from "../http.js";
 import type { ListParams, PaginatedList } from "../pagination.js";
 import type { Checkout, CreateCheckoutRequest } from "../types.js";
-import { BaseResource } from "./base.js";
+import { BaseResource, pathSegment } from "./base.js";
 
 export class CheckoutsResource extends BaseResource {
   list(params: ListParams = {}, opts?: RequestOptions): Promise<PaginatedList<Checkout>> {
@@ -37,7 +37,7 @@ export class CheckoutsResource extends BaseResource {
 
   get(checkoutId: string, opts?: RequestOptions): Promise<Checkout> {
     return this.request<Checkout>(
-      { method: "GET", path: `/checkouts/${encodeURIComponent(checkoutId)}` },
+      { method: "GET", path: `/checkouts/${pathSegment(checkoutId)}` },
       opts,
     );
   }

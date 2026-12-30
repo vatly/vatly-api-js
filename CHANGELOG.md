@@ -32,6 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `toMinorUnits()` and `fromMinorUnits()` use the currency's own
   minor unit (0 for JPY, 3 for BHD) instead of always 2. EUR and USD are
   unchanged. Pass `decimals` to override.
+- `toMinorUnits()` accepts zeros past the currency's digits (`"17.350"` EUR is
+  `1735n`), like vatly-api-php; other extra digits still throw.
+- An id that isn't valid Unicode, a request body that can't be serialized to
+  JSON (such as a `bigint`) and an invalid header name throw
+  `VatlyInvalidArgumentError` (`VatlyConfigurationError` for `defaultHeaders`)
+  instead of a built-in `URIError` or `TypeError`, before anything is sent.
 - **Breaking:** `toMinorUnits()` and `fromMinorUnits()` accept negative amounts
   and keep the sign (`"-39.00"` is `-3900n`), like vatly-api-php. The API
   returns negative totals on credit orders, which made `toMinorUnits()` throw

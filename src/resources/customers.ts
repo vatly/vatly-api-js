@@ -10,7 +10,7 @@ import type {
   Subscription,
   UpdateCustomerRequest,
 } from "../types.js";
-import { BaseResource } from "./base.js";
+import { BaseResource, pathSegment } from "./base.js";
 
 export class CustomersResource extends BaseResource {
   list(params: CustomerListParams = {}, opts?: RequestOptions): Promise<PaginatedList<Customer>> {
@@ -30,7 +30,7 @@ export class CustomersResource extends BaseResource {
 
   get(customerId: string, opts?: RequestOptions): Promise<Customer> {
     return this.request<Customer>(
-      { method: "GET", path: `/customers/${encodeURIComponent(customerId)}` },
+      { method: "GET", path: `/customers/${pathSegment(customerId)}` },
       opts,
     );
   }
@@ -48,7 +48,7 @@ export class CustomersResource extends BaseResource {
     return this.request<Customer>(
       {
         method: "PATCH",
-        path: `/customers/${encodeURIComponent(customerId)}`,
+        path: `/customers/${pathSegment(customerId)}`,
         body,
       },
       opts,
@@ -69,7 +69,7 @@ export class CustomersResource extends BaseResource {
     return this.request<PortalSession>(
       {
         method: "POST",
-        path: `/customers/${encodeURIComponent(customerId)}/portal-sessions`,
+        path: `/customers/${pathSegment(customerId)}/portal-sessions`,
         body,
       },
       opts,
@@ -84,7 +84,7 @@ export class CustomersResource extends BaseResource {
     return this.request<PaginatedList<Subscription>>(
       {
         method: "GET",
-        path: `/customers/${encodeURIComponent(customerId)}/subscriptions`,
+        path: `/customers/${pathSegment(customerId)}/subscriptions`,
         query: params as Record<string, unknown>,
       },
       opts,
@@ -112,7 +112,7 @@ export class CustomersResource extends BaseResource {
     return this.request<PaginatedList<Order>>(
       {
         method: "GET",
-        path: `/customers/${encodeURIComponent(customerId)}/orders`,
+        path: `/customers/${pathSegment(customerId)}/orders`,
         query: params as Record<string, unknown>,
       },
       opts,
@@ -135,9 +135,7 @@ export class CustomersResource extends BaseResource {
     return this.request<Subscription>(
       {
         method: "GET",
-        path: `/customers/${encodeURIComponent(customerId)}/subscriptions/${encodeURIComponent(
-          subscriptionId,
-        )}`,
+        path: `/customers/${pathSegment(customerId)}/subscriptions/${pathSegment(subscriptionId)}`,
       },
       opts,
     );

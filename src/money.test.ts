@@ -35,6 +35,16 @@ describe("Money", () => {
   it("rejects values with too many fractional digits", () => {
     const m: Money = { value: "1.234", currency: "EUR" };
     expect(() => toMinorUnits(m)).toThrow(/fractional digits/);
+    expect(() => toMinorUnits({ value: "17.3501", currency: "EUR" })).toThrow(/fractional digits/);
+  });
+
+  it("accepts zeros past the currency's digits, like vatly-api-php", () => {
+    expect(toMinorUnits({ value: "17.350", currency: "EUR" })).toBe(1735n);
+    expect(toMinorUnits({ value: "-17.3500", currency: "EUR" })).toBe(-1735n);
+    expect(toMinorUnits({ value: "100.00", currency: "JPY" } as unknown as Money)).toBe(100n);
+    expect(() => toMinorUnits({ value: "100.50", currency: "JPY" } as unknown as Money)).toThrow(
+      /fractional digits/,
+    );
   });
 
   it("rejects malformed values", () => {

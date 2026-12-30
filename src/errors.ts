@@ -35,16 +35,16 @@ export class VatlySdkError extends Error {
 
 /** The client is misconfigured or the runtime lacks something it needs (`fetch`, Web Crypto). */
 export class VatlyConfigurationError extends VatlySdkError {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
     this.name = "VatlyConfigurationError";
   }
 }
 
 /** A value passed to an SDK function is invalid, such as a malformed Money value. */
 export class VatlyInvalidArgumentError extends VatlySdkError {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
     this.name = "VatlyInvalidArgumentError";
   }
 }

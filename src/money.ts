@@ -43,12 +43,14 @@ export function toMinorUnits(money: Money, decimals = currencyDecimals(money.cur
     throw new VatlyInvalidArgumentError(`Invalid Money value: ${money.value}`);
   }
   const [, sign, whole = "", frac = ""] = parts;
-  if (frac.length > decimals) {
+  // Zeros past the currency's digits change nothing ("17.350" EUR), like vatly-api-php.
+  const significant = frac.length > decimals ? frac.replace(/0+$/, "") : frac;
+  if (significant.length > decimals) {
     throw new VatlyInvalidArgumentError(
       `Money value "${money.value}" has more than ${decimals} fractional digits.`,
     );
   }
-  const minor = BigInt(whole + frac.padEnd(decimals, "0"));
+  const minor = BigInt(whole + significant.padEnd(decimals, "0"));
   return sign === "-" ? -minor : minor;
 }
 

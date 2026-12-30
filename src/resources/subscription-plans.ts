@@ -6,7 +6,7 @@ import type {
   SubscriptionPlanListParams,
   UpdateSubscriptionPlanRequest,
 } from "../types.js";
-import { BaseResource } from "./base.js";
+import { BaseResource, pathSegment } from "./base.js";
 
 export class SubscriptionPlansResource extends BaseResource {
   list(
@@ -42,7 +42,7 @@ export class SubscriptionPlansResource extends BaseResource {
     return this.request(
       {
         method: "PATCH",
-        path: `/subscription-plans/${encodeURIComponent(subscriptionPlanId)}`,
+        path: `/subscription-plans/${pathSegment(subscriptionPlanId)}`,
         body,
       },
       opts,
@@ -54,7 +54,7 @@ export class SubscriptionPlansResource extends BaseResource {
       {
         method: "POST",
         responseType: "void",
-        path: `/subscription-plans/${encodeURIComponent(subscriptionPlanId)}/archive`,
+        path: `/subscription-plans/${pathSegment(subscriptionPlanId)}/archive`,
       },
       opts,
     );
@@ -64,7 +64,7 @@ export class SubscriptionPlansResource extends BaseResource {
     return this.request(
       {
         method: "DELETE",
-        path: `/subscription-plans/${encodeURIComponent(subscriptionPlanId)}/archive`,
+        path: `/subscription-plans/${pathSegment(subscriptionPlanId)}/archive`,
       },
       opts,
     );
@@ -74,7 +74,7 @@ export class SubscriptionPlansResource extends BaseResource {
     return this.request<SubscriptionPlan>(
       {
         method: "GET",
-        path: `/subscription-plans/${encodeURIComponent(subscriptionPlanId)}`,
+        path: `/subscription-plans/${pathSegment(subscriptionPlanId)}`,
       },
       opts,
     );

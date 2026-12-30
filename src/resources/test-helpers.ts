@@ -6,7 +6,7 @@ import type {
   SimulateOrderPaymentRequest,
   Subscription,
 } from "../types.js";
-import { BaseResource } from "./base.js";
+import { BaseResource, pathSegment } from "./base.js";
 
 /**
  * Test-mode-only helpers. The Vatly API rejects these against `live_` tokens,
@@ -33,7 +33,7 @@ export class TestHelpersResource extends BaseResource {
     return this.request<Subscription>(
       {
         method: "POST",
-        path: `/test-helpers/subscriptions/${encodeURIComponent(subscriptionId)}/fast-forward-renewal`,
+        path: `/test-helpers/subscriptions/${pathSegment(subscriptionId)}/fast-forward-renewal`,
         body,
       },
       opts,
@@ -50,7 +50,7 @@ export class TestHelpersResource extends BaseResource {
     return this.request<Order>(
       {
         method: "POST",
-        path: `/test-helpers/orders/${encodeURIComponent(orderId)}/simulate-payment`,
+        path: `/test-helpers/orders/${pathSegment(orderId)}/simulate-payment`,
         body,
       },
       opts,

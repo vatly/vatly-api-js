@@ -6,7 +6,7 @@ import type {
   OneOffProductListParams,
   UpdateOneOffProductRequest,
 } from "../types.js";
-import { BaseResource } from "./base.js";
+import { BaseResource, pathSegment } from "./base.js";
 
 export class OneOffProductsResource extends BaseResource {
   list(
@@ -40,7 +40,7 @@ export class OneOffProductsResource extends BaseResource {
     opts?: RequestOptions,
   ): Promise<OneOffProduct> {
     return this.request(
-      { method: "PATCH", path: `/one-off-products/${encodeURIComponent(oneOffProductId)}`, body },
+      { method: "PATCH", path: `/one-off-products/${pathSegment(oneOffProductId)}`, body },
       opts,
     );
   }
@@ -49,7 +49,7 @@ export class OneOffProductsResource extends BaseResource {
     return this.request(
       {
         method: "POST",
-        path: `/one-off-products/${encodeURIComponent(oneOffProductId)}/archive`,
+        path: `/one-off-products/${pathSegment(oneOffProductId)}/archive`,
         responseType: "void",
       },
       opts,
@@ -60,7 +60,7 @@ export class OneOffProductsResource extends BaseResource {
     return this.request(
       {
         method: "DELETE",
-        path: `/one-off-products/${encodeURIComponent(oneOffProductId)}/archive`,
+        path: `/one-off-products/${pathSegment(oneOffProductId)}/archive`,
       },
       opts,
     );
@@ -68,7 +68,7 @@ export class OneOffProductsResource extends BaseResource {
 
   get(oneOffProductId: string, opts?: RequestOptions): Promise<OneOffProduct> {
     return this.request<OneOffProduct>(
-      { method: "GET", path: `/one-off-products/${encodeURIComponent(oneOffProductId)}` },
+      { method: "GET", path: `/one-off-products/${pathSegment(oneOffProductId)}` },
       opts,
     );
   }

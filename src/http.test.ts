@@ -9,8 +9,10 @@ import { SDK_VERSION, buildClientInfoHeader } from "./config.js";
 import {
   VatlyApiError,
   VatlyAuthError,
+  VatlyConfigurationError,
   VatlyConflictError,
   VatlyForbiddenError,
+  VatlyInvalidArgumentError,
   VatlyNotFoundError,
   VatlyRateLimitError,
   VatlyServiceUnavailableError,
@@ -53,6 +55,28 @@ function makeClient(opts: {
 }
 
 describe("http", () => {
+  it("reports bad input as SDK errors and sends nothing", async () => {
+    const { fetch, calls } = makeFetchSequence([]);
+    const client = makeClient({ fetch });
+    // A lone surrogate cannot be URI-encoded.
+    expect(() => client.customers.get("customer_\uD800")).toThrow(VatlyInvalidArgumentError);
+    await expect(
+      client.customers.update("customer_1", { name: 1n } as unknown as { name: string }),
+    ).rejects.toBeInstanceOf(VatlyInvalidArgumentError);
+    await expect(
+      client.customers.get("customer_1", { headers: { "bad header": "x" } }),
+    ).rejects.toBeInstanceOf(VatlyInvalidArgumentError);
+    const misconfigured = new VatlyClient({
+      apiKey: TEST_API_KEY,
+      fetch,
+      defaultHeaders: { "bad header": "x" },
+    });
+    await expect(misconfigured.customers.get("customer_1")).rejects.toBeInstanceOf(
+      VatlyConfigurationError,
+    );
+    expect(calls).toHaveLength(0);
+  });
+
   it("sends Bearer auth and User-Agent on every request", async () => {
     const { fetch, calls } = makeFetchSequence([{ status: 200, body: { id: "x" } }]);
     const client = makeClient({ fetch });
