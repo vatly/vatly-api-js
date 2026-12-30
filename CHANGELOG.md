@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `VatlyInvalidWebhookPayloadError` for a correctly signed body that is not
   JSON or lacks `id`, `eventName` or `object`.
 - `currencyDecimals(currency)`.
+- A backward-compatibility policy in `docs/README.md` and an upgrade guide,
+  `UPGRADE-1.0.md`.
 
 ### Changed
 
@@ -42,7 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** An `Idempotency-Key` in `defaultHeaders` is ignored. It was sent
   with every request, so mutations replayed each other. Pass `idempotencyKey`
   per request.
-- Webhook secrets are trimmed before the blank check.
+- A whitespace-only webhook secret counts as not configured.
 - Comments no longer suggest deduplicating on the unsigned `Vatly-Event-Id`
   header; dedupe on the signed `event.id`.
 - The OpenAPI snapshot and generated types match docs.vatly.com/openapi.yaml.
@@ -51,7 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   error code on `403`, and a `409` with
   `details.retry_with_new_idempotency_key` on simulate-payment.
 
-## 0.3.0-alpha.8
+## 0.3.0-alpha.8 - 2026-12-03
 
 ### Added
 
@@ -74,7 +76,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The OpenAPI snapshot and generated types match docs.vatly.com/openapi.yaml
   (vatly-docs `0fae581`).
 
-## 0.3.0-alpha.7
+## 0.3.0-alpha.7 - 2026-12-01
 
 ### Changed
 
@@ -83,7 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   validation error (`ValidationFailed`): Vatly returns it only for an invalid
   `immediately`. A repeated cancel is a `204` no-op without a webhook.
 
-## 0.3.0-alpha.6
+## 0.3.0-alpha.6 - 2026-11-30
 
 ### Added
 
@@ -114,7 +116,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is the unit price before discounts.
 - `banktransfer` can be selected in test mode; only `paybybank` cannot.
 
-## 0.3.0-alpha.5
+## 0.3.0-alpha.5 - 2026-11-25
 
 ### Added
 
@@ -154,7 +156,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Refresh the OpenAPI snapshot from docs.vatly.com (SHA-256 `a8aff52f…`, the
   production bundle of vatlify #2984).
 
-## 0.3.0-alpha.4
+## 0.3.0-alpha.4 - 2026-11-13
 
 ### Added
 
@@ -170,7 +172,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Refresh the OpenAPI snapshot from docs.vatly.com (SHA-256 `5e648169…`, vatly-docs
   `66c8205`). The only contract change is the additive order-line field above.
 
-## 0.3.0-alpha.3
+## 0.3.0-alpha.3 - 2026-11-09
 
 ### Fixed
 
@@ -181,7 +183,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Preserve request method, URL, and cause in connection, timeout, and caller-abort
   errors, including aborts during retry backoff.
 
-## 0.3.0-alpha.2
+## 0.3.0-alpha.2 - 2026-11-09
 
 ### Fixed
 
@@ -199,7 +201,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upgrade GitHub Actions to versions using the Node 24 action runtime while
   retaining SDK compatibility checks on Node 20, 22, and 24.
 
-## 0.3.0-alpha.1
+## 0.3.0-alpha.1 - 2026-11-08
 
 ### Added
 
