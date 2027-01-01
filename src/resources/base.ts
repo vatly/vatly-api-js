@@ -1,4 +1,5 @@
 import type { ResolvedConfig } from "../config.js";
+import { VatlyInvalidArgumentError } from "../errors.js";
 import { type RawRequest, type RequestOptions, performRequest } from "../http.js";
 import { type ListParams, type PaginatedList, paginate } from "../pagination.js";
 
@@ -20,5 +21,16 @@ export abstract class BaseResource {
     opts?: RequestOptions,
   ): AsyncIterableIterator<T> {
     return paginate<T, P>((p) => list(p, opts), params);
+  }
+}
+
+/** Encode one path segment; an id that isn't valid Unicode is an invalid argument. */
+export function pathSegment(value: string): string {
+  try {
+    return encodeURIComponent(value);
+  } catch (cause) {
+    throw new VatlyInvalidArgumentError("Vatly: an id in the request path is not valid Unicode.", {
+      cause,
+    });
   }
 }

@@ -7,7 +7,7 @@ import type {
   UpdateSubscriptionBillingRequest,
   UpdateSubscriptionRequest,
 } from "../types.js";
-import { BaseResource } from "./base.js";
+import { BaseResource, pathSegment } from "./base.js";
 
 export class SubscriptionsResource extends BaseResource {
   list(params: ListParams = {}, opts?: RequestOptions): Promise<PaginatedList<Subscription>> {
@@ -23,7 +23,7 @@ export class SubscriptionsResource extends BaseResource {
 
   get(subscriptionId: string, opts?: RequestOptions): Promise<Subscription> {
     return this.request<Subscription>(
-      { method: "GET", path: `/subscriptions/${encodeURIComponent(subscriptionId)}` },
+      { method: "GET", path: `/subscriptions/${pathSegment(subscriptionId)}` },
       opts,
     );
   }
@@ -41,7 +41,7 @@ export class SubscriptionsResource extends BaseResource {
     return this.request<Subscription>(
       {
         method: "PATCH",
-        path: `/subscriptions/${encodeURIComponent(subscriptionId)}`,
+        path: `/subscriptions/${pathSegment(subscriptionId)}`,
         body,
       },
       opts,
@@ -53,7 +53,7 @@ export class SubscriptionsResource extends BaseResource {
       {
         method: "DELETE",
         responseType: "void",
-        path: `/subscriptions/${encodeURIComponent(subscriptionId)}`,
+        path: `/subscriptions/${pathSegment(subscriptionId)}`,
         // Laravel's boolean query validation accepts 1/0, not the strings true/false.
         query: {
           immediately: opts?.immediately === undefined ? undefined : Number(opts.immediately),
@@ -72,7 +72,7 @@ export class SubscriptionsResource extends BaseResource {
     return this.request<Subscription>(
       {
         method: "POST",
-        path: `/subscriptions/${encodeURIComponent(subscriptionId)}/resume`,
+        path: `/subscriptions/${pathSegment(subscriptionId)}/resume`,
       },
       opts,
     );
@@ -91,7 +91,7 @@ export class SubscriptionsResource extends BaseResource {
     return this.request<SubscriptionBillingUpdateLink>(
       {
         method: "POST",
-        path: `/subscriptions/${encodeURIComponent(subscriptionId)}/billing-update-link`,
+        path: `/subscriptions/${pathSegment(subscriptionId)}/billing-update-link`,
         body,
       },
       opts,

@@ -22,7 +22,35 @@ export interface VatlyErrorContext {
   method?: string;
 }
 
-export class VatlyError extends Error {
+/**
+ * Root of everything this package throws, like vatly-api-php's
+ * `VatlyException`: catch `VatlySdkError` to handle any SDK failure.
+ */
+export class VatlySdkError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "VatlySdkError";
+  }
+}
+
+/** The client is misconfigured or the runtime lacks something it needs (`fetch`, Web Crypto). */
+export class VatlyConfigurationError extends VatlySdkError {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "VatlyConfigurationError";
+  }
+}
+
+/** A value passed to an SDK function is invalid, such as a malformed Money value. */
+export class VatlyInvalidArgumentError extends VatlySdkError {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "VatlyInvalidArgumentError";
+  }
+}
+
+/** An HTTP or connection failure. `status` is `0` for connection errors. */
+export class VatlyError extends VatlySdkError {
   readonly status: number;
   readonly body: VatlyErrorBody | string | undefined;
   readonly url: string | undefined;
@@ -151,11 +179,31 @@ export class VatlyTimeoutError extends VatlyConnectionError {
   }
 }
 
-/** Thrown when a webhook signature fails verification. */
-export class VatlyInvalidSignatureError extends Error {
+/** Thrown when a webhook signature fails verification. Answer `400`. */
+export class VatlyInvalidSignatureError extends VatlySdkError {
   constructor(message = "Invalid webhook signature.") {
     super(message);
     this.name = "VatlyInvalidSignatureError";
+  }
+}
+
+/**
+ * No webhook secret is configured: the secret is missing, empty or blank.
+ * The delivery may be genuine, so answer `503` and Vatly retries once the
+ * secret is set, instead of the `400` for a bad signature.
+ */
+export class VatlyWebhookSecretNotConfiguredError extends VatlyInvalidSignatureError {
+  constructor(message = "No webhook secret is configured.") {
+    super(message);
+    this.name = "VatlyWebhookSecretNotConfiguredError";
+  }
+}
+
+/** A correctly signed webhook body is not a valid delivery (not JSON, or no `id`, `eventName` or `object`). */
+export class VatlyInvalidWebhookPayloadError extends VatlySdkError {
+  constructor(message: string) {
+    super(message);
+    this.name = "VatlyInvalidWebhookPayloadError";
   }
 }
 

@@ -1,3 +1,4 @@
+import { VatlyConfigurationError } from "../errors.js";
 import type { RequestOptions } from "../http.js";
 import type {
   FastForwardSubscriptionRenewalRequest,
@@ -5,7 +6,7 @@ import type {
   SimulateOrderPaymentRequest,
   Subscription,
 } from "../types.js";
-import { BaseResource } from "./base.js";
+import { BaseResource, pathSegment } from "./base.js";
 
 /**
  * Test-mode-only helpers. The Vatly API rejects these against `live_` tokens,
@@ -15,7 +16,7 @@ import { BaseResource } from "./base.js";
 export class TestHelpersResource extends BaseResource {
   private assertTestMode(method: string): void {
     if (this.config.mode !== "test") {
-      throw new Error(
+      throw new VatlyConfigurationError(
         `Vatly: testHelpers.${method} can only be called with a test-mode API key ` +
           `(starts with 'test_'). Current key is in '${this.config.mode}' mode.`,
       );
@@ -32,7 +33,7 @@ export class TestHelpersResource extends BaseResource {
     return this.request<Subscription>(
       {
         method: "POST",
-        path: `/test-helpers/subscriptions/${encodeURIComponent(subscriptionId)}/fast-forward-renewal`,
+        path: `/test-helpers/subscriptions/${pathSegment(subscriptionId)}/fast-forward-renewal`,
         body,
       },
       opts,
@@ -49,7 +50,7 @@ export class TestHelpersResource extends BaseResource {
     return this.request<Order>(
       {
         method: "POST",
-        path: `/test-helpers/orders/${encodeURIComponent(orderId)}/simulate-payment`,
+        path: `/test-helpers/orders/${pathSegment(orderId)}/simulate-payment`,
         body,
       },
       opts,

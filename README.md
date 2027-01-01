@@ -175,7 +175,10 @@ fromMinorUnits(2900n, "EUR"); // { value: "29.00", currency: "EUR" }
 ```
 
 Use `bigint` for large minor-unit counts; fractional/unsafe numeric counts are
-rejected. Helpers default to two fractional digits (optional `decimals` argument).
+rejected. Helpers use the currency's own minor unit (2 for EUR and USD, 0 for
+JPY; optional `decimals` argument). Negative amounts, as on credit orders, keep
+their sign: `"-39.00"` is `-3900n`. Negative values only appear in responses;
+request amounts are never negative.
 
 The API accepts Unicode domains and canonicalizes emails (lowercase local part
 and lowercase Punycode domain). `encodeEmail` / `encodeDomain` remain optional
@@ -213,7 +216,11 @@ Verify **raw bytes**, not reserialized JSON. `Vatly-Signature` is
 `t=<unix seconds>,v1=<hex HMAC-SHA256 of "{t}.{rawBody}">`. Default clock-skew
 tolerance is 300 seconds; `{ toleranceSeconds: 0 }` disables freshness checks
 only for deliberate historical replay. Invalid signatures throw
-`VatlyInvalidSignatureError`. The request helper consumes the body.
+`VatlyInvalidSignatureError`; answer `400`. A missing, empty or blank secret
+throws its subclass `VatlyWebhookSecretNotConfiguredError`; answer `503` so Vatly
+retries once the secret is set. A correctly signed body that is not a delivery
+(not JSON, or no `id`, `eventName` or `object`) throws
+`VatlyInvalidWebhookPayloadError`. The request helper consumes the body.
 
 `VatlyWebhookEvent` is a disjoint union of `KnownWebhookEvent` (`known: true`)
 and `UnsupportedWebhookEvent` (`known: false`, arbitrary name, `object: unknown`).

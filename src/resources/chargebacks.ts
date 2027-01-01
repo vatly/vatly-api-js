@@ -1,7 +1,7 @@
 import type { RequestOptions } from "../http.js";
 import type { ListParams, PaginatedList } from "../pagination.js";
 import type { Chargeback } from "../types.js";
-import { BaseResource } from "./base.js";
+import { BaseResource, pathSegment } from "./base.js";
 
 export class ChargebacksResource extends BaseResource {
   list(params: ListParams = {}, opts?: RequestOptions): Promise<PaginatedList<Chargeback>> {
@@ -17,7 +17,7 @@ export class ChargebacksResource extends BaseResource {
 
   get(chargebackId: string, opts?: RequestOptions): Promise<Chargeback> {
     return this.request<Chargeback>(
-      { method: "GET", path: `/chargebacks/${encodeURIComponent(chargebackId)}` },
+      { method: "GET", path: `/chargebacks/${pathSegment(chargebackId)}` },
       opts,
     );
   }

@@ -8,7 +8,7 @@ import type {
   Order,
   Refund,
 } from "../types.js";
-import { BaseResource } from "./base.js";
+import { BaseResource, pathSegment } from "./base.js";
 
 export class OrdersResource extends BaseResource {
   list(params: ListParams = {}, opts?: RequestOptions): Promise<PaginatedList<Order>> {
@@ -23,10 +23,7 @@ export class OrdersResource extends BaseResource {
   }
 
   get(orderId: string, opts?: RequestOptions): Promise<Order> {
-    return this.request<Order>(
-      { method: "GET", path: `/orders/${encodeURIComponent(orderId)}` },
-      opts,
-    );
+    return this.request<Order>({ method: "GET", path: `/orders/${pathSegment(orderId)}` }, opts);
   }
 
   /**
@@ -38,7 +35,7 @@ export class OrdersResource extends BaseResource {
     return this.request<InvoiceUpdateLink>(
       {
         method: "POST",
-        path: `/orders/${encodeURIComponent(orderId)}/invoice-update-link`,
+        path: `/orders/${pathSegment(orderId)}/invoice-update-link`,
       },
       opts,
     );
@@ -59,7 +56,7 @@ export class OrdersResource extends BaseResource {
     return this.request<PaginatedList<Refund>>(
       {
         method: "GET",
-        path: `/orders/${encodeURIComponent(orderId)}/refunds`,
+        path: `/orders/${pathSegment(orderId)}/refunds`,
         query: params as Record<string, unknown>,
       },
       opts,
@@ -78,7 +75,7 @@ export class OrdersResource extends BaseResource {
     return this.request<Refund>(
       {
         method: "POST",
-        path: `/orders/${encodeURIComponent(orderId)}/refunds`,
+        path: `/orders/${pathSegment(orderId)}/refunds`,
         body,
       },
       opts,
@@ -93,7 +90,7 @@ export class OrdersResource extends BaseResource {
     return this.request<Refund>(
       {
         method: "POST",
-        path: `/orders/${encodeURIComponent(orderId)}/refunds/full`,
+        path: `/orders/${pathSegment(orderId)}/refunds/full`,
         body,
       },
       opts,
@@ -104,7 +101,7 @@ export class OrdersResource extends BaseResource {
     return this.request<Refund>(
       {
         method: "GET",
-        path: `/orders/${encodeURIComponent(orderId)}/refunds/${encodeURIComponent(refundId)}`,
+        path: `/orders/${pathSegment(orderId)}/refunds/${pathSegment(refundId)}`,
       },
       opts,
     );
@@ -115,7 +112,7 @@ export class OrdersResource extends BaseResource {
       {
         method: "DELETE",
         responseType: "void",
-        path: `/orders/${encodeURIComponent(orderId)}/refunds/${encodeURIComponent(refundId)}`,
+        path: `/orders/${pathSegment(orderId)}/refunds/${pathSegment(refundId)}`,
       },
       opts,
     );
@@ -131,7 +128,7 @@ export class OrdersResource extends BaseResource {
     return this.request<PaginatedList<Chargeback>>(
       {
         method: "GET",
-        path: `/orders/${encodeURIComponent(orderId)}/chargebacks`,
+        path: `/orders/${pathSegment(orderId)}/chargebacks`,
         query: params as Record<string, unknown>,
       },
       opts,
@@ -142,9 +139,7 @@ export class OrdersResource extends BaseResource {
     return this.request<Chargeback>(
       {
         method: "GET",
-        path: `/orders/${encodeURIComponent(orderId)}/chargebacks/${encodeURIComponent(
-          chargebackId,
-        )}`,
+        path: `/orders/${pathSegment(orderId)}/chargebacks/${pathSegment(chargebackId)}`,
       },
       opts,
     );

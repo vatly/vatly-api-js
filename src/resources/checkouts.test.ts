@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { VatlyInvalidArgumentError } from "../errors.js";
 import { makeTestClient } from "../test-utils.js";
 import type { CheckoutDiscount, CreateCheckoutRequest } from "../types.js";
 
@@ -53,7 +54,7 @@ describe("checkouts", () => {
       ],
     });
 
-    await expect(client.checkouts.create(body(0))).rejects.toThrow(RangeError);
+    await expect(client.checkouts.create(body(0))).rejects.toThrow(VatlyInvalidArgumentError);
     await expect(client.checkouts.create(body(-3))).rejects.toThrow(/at least 1/);
     expect(calls).toHaveLength(0);
 

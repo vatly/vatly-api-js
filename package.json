@@ -46,6 +46,7 @@
     "openapi.yaml",
     "README.md",
     "CHANGELOG.md",
+    "UPGRADE-1.0.md",
     "LICENSE"
   ],
   "sideEffects": false,

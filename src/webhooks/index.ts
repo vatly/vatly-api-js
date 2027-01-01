@@ -11,6 +11,10 @@ export {
   type RawBody,
   type VerifyOptions,
 } from "./verify.js";
-export { VatlyInvalidSignatureError } from "../errors.js";
+export {
+  VatlyInvalidSignatureError,
+  VatlyInvalidWebhookPayloadError,
+  VatlyWebhookSecretNotConfiguredError,
+} from "../errors.js";
 export type { Webhook, WebhookDelivery, WebhookEvent } from "../types.js";
 export * from "./events.js";

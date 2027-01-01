@@ -151,6 +151,28 @@ export interface paths {
         patch: operations["updateCustomer"];
         trace?: never;
     };
+    "/customers/{customerId}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List customer orders
+         * @description Returns a paginated list of a customer's orders, newest first, in all
+         *     statuses. Results are filtered by the testmode and storefront determined
+         *     from the API token. An unknown customer id returns an empty list.
+         */
+        get: operations["listCustomerOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customers/{customerId}/portal-sessions": {
         parameters: {
             query?: never;
@@ -184,6 +206,12 @@ export interface paths {
          *     a portal link for another storefront, and the request body cannot override
          *     `testmode`. For a merchant with multiple storefronts, each API token
          *     issues portal links for its own storefront.
+         *
+         *     While your account is suspended, a session opened from such a link, even one
+         *     issued before the suspension, is read-only: it shows invoices and
+         *     subscriptions but can't cancel, resume or update payment details. In live
+         *     mode the page offers the customer a way to sign out and sign in with their
+         *     own email address, which still lets them cancel or resume.
          *
          *     Portal sessions are available only for customers that are active, not
          *     archived, have a usable email address, belong to the authenticated API
@@ -548,7 +576,8 @@ export interface paths {
          *     It does not change the VAT number, postal code or country, which decide the tax charged.
          *
          *     The link is valid for 72 hours and can be sent to the customer
-         *     to self-service correct their invoice.
+         *     to self-service correct their invoice. While your account is suspended,
+         *     it opens the invoice read-only.
          *
          *     **Use cases:**
          *     - Customer needs to correct the name or billing address
@@ -947,7 +976,8 @@ export interface paths {
          *     - Canceling a subscription that has already ended, or canceling with a grace period while it is
          *       already on its grace period, changes nothing: the response is still `204` and no webhook is sent.
          *       Canceling immediately while on the grace period ends the subscription now.
-         *     - Customers retain access until `renewedUntil` date (unless canceled immediately)
+         *     - With a grace period, the subscription ends at its `nextRenewalAt` at the time of canceling,
+         *       or at `trialUntil` during a trial
          *     - No refunds are issued automatically; use the Refunds API if needed
          */
         delete: operations["cancelSubscription"];
@@ -1232,7 +1262,11 @@ export interface paths {
          *     A payment that already completed or failed cannot be simulated again. When the
          *     payment mandate is not active yet, no payment exists: `failed` still starts a
          *     payment recovery, but `paid` is rejected. Only one simulation per order can be
-         *     queued at a time; a second request while one is queued returns `409`.
+         *     queued at a time; a second request while one is queued returns `409`. A request
+         *     sent right after the order was created can also return `409` while its payment
+         *     is still being created (`details.retry_with_new_idempotency_key = true`). That
+         *     response is stored for the `Idempotency-Key` you sent, so retry a few seconds
+         *     later with a new key.
          */
         post: operations["simulateOrderPayment"];
         delete?: never;
@@ -1277,6 +1311,8 @@ export interface webhooks {
          * @description An order was canceled. `object` is the Order. When payment recovery for
          *     an unpaid order is exhausted, the order is canceled and carries
          *     `cancellationReason: payment_failure`.
+         *     An unstarted renewal order whose subscriptions have all ended carries
+         *     `cancellationReason: subscription_canceled`.
          */
         post: operations["onOrderCanceled"];
         delete?: never;
@@ -1300,6 +1336,31 @@ export interface webhooks {
          *     `object` is the Chargeback.
          */
         post: operations["onOrderChargebackReceived"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "order.chargeback_completed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chargeback completed
+         * @description A chargeback ended against the merchant: the dispute was lost, or the
+         *     merchant accepted it. The chargeback's `status` says which (`lost` or
+         *     `accepted`), and its `settlementAmount` is the part of the merchant's
+         *     share that the chargeback takes back. If a lost dispute is later won,
+         *     `order.chargeback_reversed` follows. `entityType` is `order`, but
+         *     `object` is the Chargeback.
+         */
+        post: operations["onOrderChargebackCompleted"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1593,7 +1654,10 @@ export interface webhooks {
          *       `subscription.update_scheduled`) took effect at a renewal. Sent at
          *       renewal time, before the renewal is paid.
          *     - `renewed`: a renewal payment was confirmed, so `renewedAt` and
-         *       `renewedUntil` moved. Sent once per renewal.
+         *       `renewedUntil` moved. Sent once per renewal. A payment that settles
+         *       after the subscription ended sends `order.paid`, but does not report
+         *       the subscription as renewed. Any automatic refund sends the usual
+         *       refund events.
          *
          *     A renewal that applies a scheduled change therefore sends two events:
          *     `updated_on_renewal` at renewal, then `renewed` once it is paid. Each has
@@ -1707,6 +1771,31 @@ export interface webhooks {
          * @description A checkout session expired before being paid. `object` is the Checkout.
          */
         post: operations["onCheckoutExpired"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "customer.newsletter_consent_given": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Customer gave newsletter consent
+         * @description A customer ticked the newsletter box at checkout and the order was paid.
+         *     `entityType` is `customer` and `object` is the Customer, whose
+         *     `newsletterConsent` holds the statement the customer saw, its locale and
+         *     hash, the order and when it was paid. Use it to add the customer to your
+         *     own mailing list. A checkout where the customer leaves the box unticked
+         *     sends nothing and does not withdraw an earlier consent.
+         */
+        post: operations["onCustomerNewsletterConsentGiven"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1978,6 +2067,11 @@ export interface components {
              *     Because the value is a decimal amount (not minor units), `"1000"`
              *     means one thousand units — valid only for a 0-decimal currency; for
              *     EUR/USD you must write `"1000.00"`.
+             *
+             *     Responses can carry a negative value with a leading `-`, such as the
+             *     `total`, `subtotal`, line, tax and discount amounts of a credit note
+             *     order: `"-39.00"`.
+             *     Amounts you send in a request are never negative.
              * @example 99.99
              */
             value: string;
@@ -2179,12 +2273,16 @@ export interface components {
              * @description Machine-readable error code, present on errors a client may want to
              *     handle on its own. Treat unknown values as forward-compatible
              *     additions. Values include:
+             *     - `account_suspended` (403): the merchant account behind this API
+             *       key has been suspended. Every request with its live and test keys
+             *       gets this answer until Vatly support lifts the suspension; retrying
+             *       does not help. The message names the support address.
              *     - `service_unavailable` (503): Vatly could not handle the request
              *       just now. It is answered before the request is processed: nothing
              *       was done, nothing is stored under its `Idempotency-Key`, and
              *       retrying the same request with the same key after `Retry-After` is
-             *       safe.
-             * @example service_unavailable
+             *       safe. It never means the account was suspended.
+             * @example account_suspended
              */
             code?: string;
             /**
@@ -2347,6 +2445,31 @@ export interface components {
              */
             trialDays?: number | null;
             metadata?: components["schemas"]["Metadata"];
+            /**
+             * @description Discounts on this product alone. At most one entry for now; a second
+             *     returns a `422`. A percentage is taken of the product's line (price ×
+             *     quantity), and a fixed `amount` is taken off the whole line, not off
+             *     each unit. A fixed amount must be below the line's amount, on the
+             *     product's own price basis.
+             *
+             *     It reduces the product's first payment only; renewals are charged the
+             *     full price. On a subscription on trial, that is its first payment
+             *     after the trial. A product priced at 0 cannot take a discount.
+             *
+             *     Product discounts apply first. The checkout's own `discounts` then
+             *     apply to what they leave: €10.00 off a €100.00 tax-exclusive product
+             *     and then 10% off the checkout leaves €81.00 before tax.
+             *
+             *     The resulting order line lists the discount under `discounts`, and
+             *     the order lists it with the others.
+             * @example [
+             *       {
+             *         "description": "Launch offer",
+             *         "percentage": 10
+             *       }
+             *     ]
+             */
+            discounts?: components["schemas"]["CheckoutDiscount"][] | null;
         };
         /** @description Request body for creating a new checkout */
         CreateCheckoutRequest: {
@@ -2440,6 +2563,11 @@ export interface components {
              *     tax-inclusive prices a fixed amount includes taxes, on today's lines
              *     and on the first payment after a trial alike.
              *
+             *     With discounts on its products (`products[].discounts`), those apply
+             *     first and this discount applies to what they leave, spread over each
+             *     product's remaining amount. A fixed amount must then be below that
+             *     remaining subtotal.
+             *
              *     The resulting order and its lines list the discount under `discounts`.
              * @example [
              *       {
@@ -2462,9 +2590,8 @@ export interface components {
              */
             id: string;
             /**
-             * @description Resource type identifier
-             * @example customer
-             * @constant
+             * @description Resource type identifier (enum property replaced by openapi-typescript)
+             * @enum {string}
              */
             resource: "customer";
             /**
@@ -2495,6 +2622,17 @@ export interface components {
              */
             createdAt: string;
             metadata: components["schemas"]["Metadata"];
+            /**
+             * @description The latest consent this customer gave to receive your product news and
+             *     offers, or `null` when they never ticked the box at one of your
+             *     storefront's checkouts. Use it to add the customer to your own mailing
+             *     list. A later checkout where the customer left the box unticked does not
+             *     withdraw an earlier consent. A checkout you create for a customer with
+             *     a consent (with `customerId`) does not show the box. Vatly does not know
+             *     when a customer unsubscribes from your mailing list, so honour
+             *     unsubscribes in your mailing tool, not here.
+             */
+            newsletterConsent: components["schemas"]["NewsletterConsent"] | null;
             /** @description HATEOAS links to related resources */
             links: {
                 /** @description Link to this customer resource */
@@ -2878,6 +3016,8 @@ export interface components {
         /**
          * @description An order represents a completed purchase.
          *     Orders are created when checkouts complete or subscriptions renew.
+         *     A refund or chargeback creates a credit note order, which carries negative
+         *     `total`, `subtotal`, line, tax and discount amounts.
          */
         Order: {
             /**
@@ -2928,10 +3068,11 @@ export interface components {
              * @description Why the order was canceled. Null unless the status is `canceled`, and null
              *     for orders canceled before this field existed.
              *     - `payment_failure` - Payment recovery for this unpaid order was exhausted
+             *     - `subscription_canceled` - All subscriptions billed by this unstarted renewal order ended
              * @example null
              * @enum {string|null}
              */
-            cancellationReason: "payment_failure" | null;
+            cancellationReason: "payment_failure" | "subscription_canceled" | null;
             /**
              * @description Invoice number for this order (assigned after payment)
              * @example INV-2024-0001
@@ -3290,8 +3431,19 @@ export interface components {
             /** @description Amount of the chargeback */
             amount: components["schemas"]["Money"];
             /**
-             * @description Amount that was deducted from the merchant's settlement.
-             *     May differ from `amount` due to currency conversion or fees.
+             * @description The part of the merchant's share of the original sale that this
+             *     chargeback takes back, in the order's currency.
+             *     `0.00` while the chargeback is open, and `0.00` again once it is won
+             *     or reversed. When the chargeback is lost or accepted it is the
+             *     merchant's net amount plus the supply VAT charged back. Vatly
+             *     recovers it through the merchant's settlement, or the payment
+             *     provider recovers it from the merchant's account directly when the
+             *     merchant's share was already paid out. It does not include Vatly fee
+             *     adjustments, the payment provider's chargeback fee or an amount above
+             *     the order total; those appear as separate lines on the settlement
+             *     invoice. Older test-mode chargebacks, created before Vatly reported
+             *     this figure, may still show the payment provider's own figure, which
+             *     was usually `0.00` or negative.
              */
             settlementAmount: components["schemas"]["Money"];
             /** @description Total chargeback amount including taxes */
@@ -3366,6 +3518,7 @@ export interface components {
              *     - `order.paid` - Order payment was successful
              *     - `order.canceled` - Order was canceled
              *     - `order.chargeback_received` - Chargeback was received for an order
+             *     - `order.chargeback_completed` - Chargeback was lost or accepted, and its amount is taken from the merchant's share
              *     - `order.chargeback_reversed` - Chargeback was reversed
              *     - `order.payment_failed` - A payment failed and the order entered payment recovery (dunning); sent once per failed order
              *     - `refund.completed` - Refund was processed successfully
@@ -3384,6 +3537,7 @@ export interface components {
              *     - `checkout.failed` - Checkout payment failed
              *     - `checkout.canceled` - Checkout was canceled
              *     - `checkout.expired` - Checkout session expired
+             *     - `customer.newsletter_consent_given` - A customer ticked the newsletter box on a paid order; `object` is the Customer with its `newsletterConsent`
              *
              *     `webhook.setup` is intentionally absent: the verification handshake is not
              *     persisted and so never appears on this resource (see `WebhookDelivery`).
@@ -3393,7 +3547,7 @@ export interface components {
              * @example order.paid
              * @enum {string}
              */
-            eventName: "order.paid" | "order.canceled" | "order.chargeback_received" | "order.chargeback_reversed" | "order.payment_failed" | "refund.completed" | "refund.failed" | "refund.canceled" | "subscription.started" | "subscription.canceled_immediately" | "subscription.canceled_for_nonpayment" | "subscription.canceled_with_grace_period" | "subscription.cancellation_grace_period_completed" | "subscription.resumed" | "subscription.billing_updated" | "subscription.updated" | "subscription.update_scheduled" | "checkout.paid" | "checkout.failed" | "checkout.canceled" | "checkout.expired" | "one_off_product.update_submitted" | "one_off_product.update_approved" | "one_off_product.update_rejected" | "one_off_product.archived" | "one_off_product.unarchived" | "subscription_plan.update_submitted" | "subscription_plan.update_approved" | "subscription_plan.update_rejected" | "subscription_plan.archived" | "subscription_plan.unarchived";
+            eventName: "order.paid" | "order.canceled" | "order.chargeback_received" | "order.chargeback_completed" | "order.chargeback_reversed" | "order.payment_failed" | "refund.completed" | "refund.failed" | "refund.canceled" | "subscription.started" | "subscription.canceled_immediately" | "subscription.canceled_for_nonpayment" | "subscription.canceled_with_grace_period" | "subscription.cancellation_grace_period_completed" | "subscription.resumed" | "subscription.billing_updated" | "subscription.updated" | "subscription.update_scheduled" | "checkout.paid" | "checkout.failed" | "checkout.canceled" | "checkout.expired" | "customer.newsletter_consent_given" | "one_off_product.update_submitted" | "one_off_product.update_approved" | "one_off_product.update_rejected" | "one_off_product.archived" | "one_off_product.unarchived" | "subscription_plan.update_submitted" | "subscription_plan.update_approved" | "subscription_plan.update_rejected" | "subscription_plan.archived" | "subscription_plan.unarchived";
             /**
              * @description Why the event fired, for events that have more than one cause. Always
              *     present; `null` for every event other than `subscription.updated`.
@@ -3422,17 +3576,18 @@ export interface components {
              *     to the corresponding REST resource. The concrete shape is selected by the
              *     payload's own `resource` field (the discriminator):
              *       - `order.paid`, `order.canceled`, `order.payment_failed` → Order
-             *       - `order.chargeback_received`, `order.chargeback_reversed` → Chargeback
+             *       - `order.chargeback_received`, `order.chargeback_completed`, `order.chargeback_reversed` → Chargeback
              *       - `refund.*` → Refund
              *       - `subscription.*` → Subscription
              *       - `checkout.*` → Checkout
+             *       - `customer.*` → Customer
              *       - `one_off_product.*` → OneOffProduct
              *       - `subscription_plan.*` → SubscriptionPlan
              *
              *     Note `object.resource` may differ from `entityType`: chargeback events carry
              *     `entityType: order` (the order the chargeback belongs to) but a Chargeback object.
              */
-            object: components["schemas"]["Order"] | components["schemas"]["Chargeback"] | components["schemas"]["Refund"] | components["schemas"]["Subscription"] | components["schemas"]["Checkout"] | components["schemas"]["OneOffProduct"] | components["schemas"]["SubscriptionPlan"];
+            object: components["schemas"]["Order"] | components["schemas"]["Chargeback"] | components["schemas"]["Refund"] | components["schemas"]["Subscription"] | components["schemas"]["Checkout"] | components["schemas"]["Customer"] | components["schemas"]["OneOffProduct"] | components["schemas"]["SubscriptionPlan"];
             /**
              * Format: date-time
              * @description ISO 8601 timestamp of when the webhook event was created.
@@ -3690,7 +3845,7 @@ export interface components {
             renewedAt: string | null;
             /**
              * Format: date-time
-             * @description Current billing period end date (ISO 8601 format)
+             * @description End of the last paid billing period (ISO 8601 format). Null during a trial, after an immediate change of interval or billing date that starts a new period before it and ends that period on another date, until the next paid renewal, and for subscriptions started before this field covered the first period, until their first paid renewal.
              * @example 2024-03-15T10:30:00Z
              */
             renewedUntil: string | null;
@@ -3724,6 +3879,10 @@ export interface components {
              *     deliveries, so this is the authoritative way to reconcile a pending change — do not
              *     depend on having received the `subscription.update_scheduled` webhook, which is
              *     delivered once.
+             *
+             *     Shows the terms the next billing cycle is billed on. For a consumer whose paid term
+             *     longer than a month ends at that renewal, that is monthly billing at the agreed
+             *     monthly price, not the raw scheduled price and interval.
              *
              *     Cleared when the change is applied at renewal, and when it is discarded because the
              *     subscription was canceled before that renewal happened.
@@ -3996,6 +4155,40 @@ export interface components {
             amount?: components["schemas"]["EurMoney"];
         };
         /**
+         * @description A newsletter consent the customer gave by ticking the unticked box at
+         *     checkout, exactly as it was shown. Vatly keeps the statement only for a
+         *     paid order, and only since it started recording the wording in November
+         *     2026; a box ticked before then is not reported.
+         */
+        NewsletterConsent: {
+            /**
+             * Format: date-time
+             * @description When the order on which the customer ticked the box was paid (ISO 8601 format).
+             * @example 2026-12-10T09:14:03+00:00
+             */
+            givenAt: string;
+            /**
+             * @description The order on which the customer ticked the box.
+             * @example order_Hn5xWqVfKm8RjTgYbUcP
+             */
+            orderId: string;
+            /**
+             * @description The language of the checkout the customer saw.
+             * @example en
+             */
+            locale: string;
+            /**
+             * @description The statement next to the box, exactly as the customer saw it.
+             * @example Acme can email me product news and offers. I can unsubscribe at any time.
+             */
+            text: string;
+            /**
+             * @description SHA-256 of `text`, as lowercase hexadecimal, to compare statements.
+             * @example 8e7c05bf4ed4184dd8f8e04b0b2938bf165a6893cc63d4ae618bcd30fdfc7cdf
+             */
+            textSha256: string;
+        };
+        /**
          * @description Request body for updating a customer's identity fields. Only `name` and
          *     `email` may be changed here — both are optional (send either or both).
          *
@@ -4021,6 +4214,68 @@ export interface components {
              * @example new.email@example.com
              */
             email?: string;
+        };
+        /** @description Simplified tax rate information */
+        TaxSummaryRate: {
+            /**
+             * @description Human-readable name of the tax rate
+             * @example VAT
+             */
+            name: string;
+            /**
+             * @description Tax rate percentage
+             * @example 21
+             */
+            percentage: number;
+            /**
+             * @description Percentage of the amount that is taxable
+             * @example 100
+             */
+            taxablePercentage: number;
+        };
+        /** @description A single tax rate entry with its calculated amount */
+        TaxSummaryItem: {
+            taxRate: components["schemas"]["TaxSummaryRate"];
+            /** @description Tax amount for this rate */
+            amount: components["schemas"]["Money"];
+        };
+        /**
+         * @description A discount applied to an order. Amounts exclude taxes; the line's `taxes`
+         *     already reflect the discount.
+         */
+        Discount: {
+            /**
+             * @description Identifies this discount on this order. Every line's share of a
+             *     discount and the order's entry for it carry the same id. It names one
+             *     application, not a reusable coupon: every order, and every subscription
+             *     renewal, gets new ids. `null` only on discounts applied before ids were
+             *     introduced.
+             * @example discount_KKYYk6SohKNdSqKyHAzZJ2
+             */
+            id: string | null;
+            /**
+             * @description The label sent with the discount, if any.
+             * @example Black Friday
+             */
+            description: string | null;
+            /**
+             * @description How the discount is defined: `percentage` or `fixed_amount`. More
+             *     values may be added; treat an unknown value as a discount of an
+             *     unknown kind. `null` only on discounts applied before it was recorded.
+             * @example percentage
+             */
+            discountType: string | null;
+            /**
+             * @description The percentage taken off, as a decimal string, for a `percentage`
+             *     discount. `null` for a `fixed_amount` discount.
+             * @example 20.00
+             */
+            percentage: string | null;
+            /**
+             * @description The amount taken off, excluding taxes, also when the products' prices
+             *     include them: €10.00 off a €121.00 price at a 21% tax rate reads 8.26.
+             */
+            amount: components["schemas"]["Money"];
         };
         /**
          * @description Optional settings for a short-lived hosted customer portal session. The body
@@ -4164,68 +4419,6 @@ export interface components {
              */
             taxBehavior?: "exclusive" | "inclusive";
         };
-        /** @description Simplified tax rate information */
-        TaxSummaryRate: {
-            /**
-             * @description Human-readable name of the tax rate
-             * @example VAT
-             */
-            name: string;
-            /**
-             * @description Tax rate percentage
-             * @example 21
-             */
-            percentage: number;
-            /**
-             * @description Percentage of the amount that is taxable
-             * @example 100
-             */
-            taxablePercentage: number;
-        };
-        /** @description A single tax rate entry with its calculated amount */
-        TaxSummaryItem: {
-            taxRate: components["schemas"]["TaxSummaryRate"];
-            /** @description Tax amount for this rate */
-            amount: components["schemas"]["Money"];
-        };
-        /**
-         * @description A discount applied to an order. Amounts exclude taxes; the line's `taxes`
-         *     already reflect the discount.
-         */
-        Discount: {
-            /**
-             * @description Identifies this discount on this order. Every line's share of a
-             *     discount and the order's entry for it carry the same id. It names one
-             *     application, not a reusable coupon: every order, and every subscription
-             *     renewal, gets new ids. `null` only on discounts applied before ids were
-             *     introduced.
-             * @example discount_KKYYk6SohKNdSqKyHAzZJ2
-             */
-            id: string | null;
-            /**
-             * @description The label sent with the discount, if any.
-             * @example Black Friday
-             */
-            description: string | null;
-            /**
-             * @description How the discount is defined: `percentage` or `fixed_amount`. More
-             *     values may be added; treat an unknown value as a discount of an
-             *     unknown kind. `null` only on discounts applied before it was recorded.
-             * @example percentage
-             */
-            discountType: string | null;
-            /**
-             * @description The percentage taken off, as a decimal string, for a `percentage`
-             *     discount. `null` for a `fixed_amount` discount.
-             * @example 20.00
-             */
-            percentage: string | null;
-            /**
-             * @description The amount taken off, excluding taxes, also when the products' prices
-             *     include them: €10.00 off a €121.00 price at a 21% tax rate reads 8.26.
-             */
-            amount: components["schemas"]["Money"];
-        };
         /** @description An item to refund from an order */
         RefundItem: {
             /**
@@ -4234,10 +4427,12 @@ export interface components {
              */
             itemId: string;
             /**
-             * @description Amount to refund for this item (before taxes).
+             * @description Amount to refund for this item (before taxes). Never negative.
              *     Cannot exceed the remaining refundable amount for the item.
              */
-            amount: components["schemas"]["Money"];
+            amount: components["schemas"]["Money"] & {
+                value?: unknown;
+            };
             /**
              * @description Custom description for this refund line
              * @example Partial refund for service issue
@@ -4257,7 +4452,7 @@ export interface components {
          * @example order.paid
          * @enum {string}
          */
-        WebhookSubscriptionEventName: "checkout.canceled" | "checkout.expired" | "checkout.failed" | "checkout.paid" | "one_off_product.archived" | "one_off_product.unarchived" | "one_off_product.update_approved" | "one_off_product.update_rejected" | "one_off_product.update_submitted" | "order.canceled" | "order.chargeback_received" | "order.chargeback_reversed" | "order.paid" | "order.payment_failed" | "refund.canceled" | "refund.completed" | "refund.failed" | "subscription.billing_updated" | "subscription.canceled_for_nonpayment" | "subscription.canceled_immediately" | "subscription.canceled_with_grace_period" | "subscription.cancellation_grace_period_completed" | "subscription.resumed" | "subscription.started" | "subscription.update_scheduled" | "subscription.updated" | "subscription_plan.archived" | "subscription_plan.unarchived" | "subscription_plan.update_approved" | "subscription_plan.update_rejected" | "subscription_plan.update_submitted";
+        WebhookSubscriptionEventName: "checkout.canceled" | "checkout.expired" | "checkout.failed" | "checkout.paid" | "customer.newsletter_consent_given" | "one_off_product.archived" | "one_off_product.unarchived" | "one_off_product.update_approved" | "one_off_product.update_rejected" | "one_off_product.update_submitted" | "order.canceled" | "order.chargeback_completed" | "order.chargeback_received" | "order.chargeback_reversed" | "order.paid" | "order.payment_failed" | "refund.canceled" | "refund.completed" | "refund.failed" | "subscription.billing_updated" | "subscription.canceled_for_nonpayment" | "subscription.canceled_immediately" | "subscription.canceled_with_grace_period" | "subscription.cancellation_grace_period_completed" | "subscription.resumed" | "subscription.started" | "subscription.update_scheduled" | "subscription.updated" | "subscription_plan.archived" | "subscription_plan.unarchived" | "subscription_plan.update_approved" | "subscription_plan.update_rejected" | "subscription_plan.update_submitted";
         FastForwardSubscriptionRenewalRequest: {
             /**
              * @description Deterministic outcome to simulate for the test-mode renewal payment. The
@@ -4376,6 +4571,7 @@ export interface components {
              *     - `order.paid` - Order payment was successful
              *     - `order.canceled` - Order was canceled
              *     - `order.chargeback_received` - Chargeback was received for an order
+             *     - `order.chargeback_completed` - Chargeback was lost or accepted, and its amount is taken from the merchant's share
              *     - `order.chargeback_reversed` - Chargeback was reversed
              *     - `order.payment_failed` - A payment failed and the order entered payment recovery (dunning); sent once per failed order
              *     - `refund.completed` - Refund was processed successfully
@@ -4394,6 +4590,7 @@ export interface components {
              *     - `checkout.failed` - Checkout payment failed
              *     - `checkout.canceled` - Checkout was canceled
              *     - `checkout.expired` - Checkout session expired
+             *     - `customer.newsletter_consent_given` - A customer ticked the newsletter box on a paid order; `object` is the Customer with its `newsletterConsent`
              *     - `webhook.setup` - Verification call sent when an endpoint is registered or its URL changes (`entityType` is `webhook`)
              *
              *     This list is the single source of truth for SDK generators and is kept in
@@ -4401,7 +4598,7 @@ export interface components {
              * @example order.paid
              * @enum {string}
              */
-            eventName: "order.paid" | "order.canceled" | "order.chargeback_received" | "order.chargeback_reversed" | "order.payment_failed" | "refund.completed" | "refund.failed" | "refund.canceled" | "subscription.started" | "subscription.canceled_immediately" | "subscription.canceled_for_nonpayment" | "subscription.canceled_with_grace_period" | "subscription.cancellation_grace_period_completed" | "subscription.resumed" | "subscription.billing_updated" | "subscription.updated" | "subscription.update_scheduled" | "checkout.paid" | "checkout.failed" | "checkout.canceled" | "checkout.expired" | "one_off_product.update_submitted" | "one_off_product.update_approved" | "one_off_product.update_rejected" | "one_off_product.archived" | "one_off_product.unarchived" | "subscription_plan.update_submitted" | "subscription_plan.update_approved" | "subscription_plan.update_rejected" | "subscription_plan.archived" | "subscription_plan.unarchived" | "webhook.setup";
+            eventName: "order.paid" | "order.canceled" | "order.chargeback_received" | "order.chargeback_completed" | "order.chargeback_reversed" | "order.payment_failed" | "refund.completed" | "refund.failed" | "refund.canceled" | "subscription.started" | "subscription.canceled_immediately" | "subscription.canceled_for_nonpayment" | "subscription.canceled_with_grace_period" | "subscription.cancellation_grace_period_completed" | "subscription.resumed" | "subscription.billing_updated" | "subscription.updated" | "subscription.update_scheduled" | "checkout.paid" | "checkout.failed" | "checkout.canceled" | "checkout.expired" | "customer.newsletter_consent_given" | "one_off_product.update_submitted" | "one_off_product.update_approved" | "one_off_product.update_rejected" | "one_off_product.archived" | "one_off_product.unarchived" | "subscription_plan.update_submitted" | "subscription_plan.update_approved" | "subscription_plan.update_rejected" | "subscription_plan.archived" | "subscription_plan.unarchived" | "webhook.setup";
             /**
              * @description Why the event fired, for events that have more than one cause. Always
              *     present; `null` for every event other than `subscription.updated`.
@@ -4430,10 +4627,11 @@ export interface components {
              *     to the corresponding REST resource. The concrete shape is selected by the
              *     payload's own `resource` field (the discriminator):
              *       - `order.paid`, `order.canceled`, `order.payment_failed` → Order
-             *       - `order.chargeback_received`, `order.chargeback_reversed` → Chargeback
+             *       - `order.chargeback_received`, `order.chargeback_completed`, `order.chargeback_reversed` → Chargeback
              *       - `refund.*` → Refund
              *       - `subscription.*` → Subscription
              *       - `checkout.*` → Checkout
+             *       - `customer.*` → Customer
              *       - `webhook.setup` → Webhook (the endpoint config; verification handshake)
              *       - `one_off_product.*` → OneOffProduct
              *       - `subscription_plan.*` → SubscriptionPlan
@@ -4441,7 +4639,7 @@ export interface components {
              *     Note `object.resource` may differ from `entityType`: chargeback events carry
              *     `entityType: order` (the order the chargeback belongs to) but a Chargeback object.
              */
-            object: components["schemas"]["Order"] | components["schemas"]["Chargeback"] | components["schemas"]["Refund"] | components["schemas"]["Subscription"] | components["schemas"]["Checkout"] | components["schemas"]["OneOffProduct"] | components["schemas"]["SubscriptionPlan"] | components["schemas"]["Webhook"];
+            object: components["schemas"]["Order"] | components["schemas"]["Chargeback"] | components["schemas"]["Refund"] | components["schemas"]["Subscription"] | components["schemas"]["Checkout"] | components["schemas"]["Customer"] | components["schemas"]["OneOffProduct"] | components["schemas"]["SubscriptionPlan"] | components["schemas"]["Webhook"];
             /**
              * Format: date-time
              * @description ISO 8601 timestamp of when the webhook event was created.
@@ -4525,17 +4723,14 @@ export interface components {
          * @description Forbidden - The API key is valid but may not perform this operation.
          *     Common causes:
          *     - Attempting live operations on a merchant account without live mode
+         *     - The merchant account has been suspended: the body then has
+         *       `code: account_suspended`, for live and test keys alike
          */
         Forbidden: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                /**
-                 * @example {
-                 *       "message": "Live mode is not enabled on this merchant account."
-                 *     }
-                 */
                 "application/json": components["schemas"]["Error"];
             };
         };
@@ -4586,6 +4781,10 @@ export interface components {
          *       (`details.retry_with_new_idempotency_key = true`). Another refund of
          *       the same order is still being created. This response is stored for the
          *       `Idempotency-Key` you sent, so retry with a new key.
+         *     - **Simulated order payment still being created**
+         *       (`details.retry_with_new_idempotency_key = true`). The test order's
+         *       payment does not exist yet. This response is stored for the
+         *       `Idempotency-Key` you sent, so retry a few seconds later with a new key.
          *
          *     The HTTP status (`409`) is shared by all cases; the `message`
          *     distinguishes them.
@@ -5127,6 +5326,7 @@ export interface operations {
                      *           "metadata": {
                      *             "userId": "user_Qp8kNvBxKw7RjTgYcZaE"
                      *           },
+                     *           "newsletterConsent": null,
                      *           "links": {
                      *             "self": {
                      *               "href": "https://api.vatly.com/v1/customers/customer_7kBmRtPvXw2NjLhYcZaE",
@@ -5142,6 +5342,7 @@ export interface operations {
                      *           "name": "Jane Smith",
                      *           "createdAt": "2024-01-10T08:15:00Z",
                      *           "metadata": {},
+                     *           "newsletterConsent": null,
                      *           "links": {
                      *             "self": {
                      *               "href": "https://api.vatly.com/v1/customers/customer_Lp3mNvBxKw7RjTgYcZaE",
@@ -5241,6 +5442,7 @@ export interface operations {
                      *       "metadata": {
                      *         "userId": "user_Qp8kNvBxKw7RjTgYcZaE"
                      *       },
+                     *       "newsletterConsent": null,
                      *       "links": {
                      *         "self": {
                      *           "href": "https://api.vatly.com/v1/customers/customer_7kBmRtPvXw2NjLhYcZaE",
@@ -5270,6 +5472,7 @@ export interface operations {
                      *       "metadata": {
                      *         "userId": "user_Qp8kNvBxKw7RjTgYcZaE"
                      *       },
+                     *       "newsletterConsent": null,
                      *       "links": {
                      *         "self": {
                      *           "href": "https://api.vatly.com/v1/customers/customer_7kBmRtPvXw2NjLhYcZaE",
@@ -5319,6 +5522,13 @@ export interface operations {
                      *       "createdAt": "2024-01-15T10:30:00Z",
                      *       "metadata": {
                      *         "userId": "user_Qp8kNvBxKw7RjTgYcZaE"
+                     *       },
+                     *       "newsletterConsent": {
+                     *         "givenAt": "2026-12-03T09:14:03+00:00",
+                     *         "orderId": "order_Hn5xWqVfKm8RjTgYbUcP",
+                     *         "locale": "en",
+                     *         "text": "Acme can email me product news and offers. I can unsubscribe at any time.",
+                     *         "textSha256": "8e7c05bf4ed4184dd8f8e04b0b2938bf165a6893cc63d4ae618bcd30fdfc7cdf"
                      *       },
                      *       "links": {
                      *         "self": {
@@ -5401,6 +5611,7 @@ export interface operations {
                      *       "metadata": {
                      *         "userId": "user_Qp8kNvBxKw7RjTgYcZaE"
                      *       },
+                     *       "newsletterConsent": null,
                      *       "links": {
                      *         "self": {
                      *           "href": "https://api.vatly.com/v1/customers/customer_7kBmRtPvXw2NjLhYcZaE",
@@ -5416,6 +5627,179 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["UnexpectedError"];
+        };
+    };
+    listCustomerOrders: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Maximum number of results to return per page
+                 * @example 25
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description Cursor for forward pagination.
+                 *     Returns results after this resource ID.
+                 *     Mutually exclusive with `endingBefore`.
+                 * @example checkout_QdEpFhdSrG4Y3DnfsdqsH
+                 */
+                startingAfter?: components["parameters"]["startingAfter"];
+                /**
+                 * @description Cursor for backward pagination.
+                 *     Returns results before this resource ID.
+                 *     Mutually exclusive with `startingAfter`.
+                 * @example checkout_Rk5pQrSvWm8NjLhYbUcP
+                 */
+                endingBefore?: components["parameters"]["endingBefore"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Unique identifier of the customer
+                 * @example customer_7kBmRtPvXw2NjLhYcZaE
+                 */
+                customerId: components["parameters"]["customerId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List of the customer's orders */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "order_Hn5xWqVfKm8RjTgYbUcP",
+                     *           "resource": "order",
+                     *           "customerId": "customer_Xk9pQrSvWm4NjLhYbUcP",
+                     *           "testmode": false,
+                     *           "metadata": {},
+                     *           "paymentMethod": "ideal",
+                     *           "createdAt": "2024-01-15T10:30:00Z",
+                     *           "status": "paid",
+                     *           "invoiceNumber": "INV-2024-0001",
+                     *           "total": {
+                     *             "value": "35.09",
+                     *             "currency": "EUR"
+                     *           },
+                     *           "subtotal": {
+                     *             "value": "29.00",
+                     *             "currency": "EUR"
+                     *           },
+                     *           "reversedSubtotal": {
+                     *             "value": "0.00",
+                     *             "currency": "EUR"
+                     *           },
+                     *           "refundableSubtotal": {
+                     *             "value": "29.00",
+                     *             "currency": "EUR"
+                     *           },
+                     *           "taxSummary": [
+                     *             {
+                     *               "taxRate": {
+                     *                 "name": "VAT",
+                     *                 "percentage": 21,
+                     *                 "taxablePercentage": 100
+                     *               },
+                     *               "amount": {
+                     *                 "value": "6.09",
+                     *                 "currency": "EUR"
+                     *               }
+                     *             }
+                     *           ],
+                     *           "lines": [
+                     *             {
+                     *               "id": "order_item_Mn6xBtPvKw2RjTgYcZaE",
+                     *               "resource": "orderline",
+                     *               "discounts": [],
+                     *               "description": "Pro Monthly Subscription",
+                     *               "quantity": 1,
+                     *               "basePrice": {
+                     *                 "value": "29.00",
+                     *                 "currency": "EUR"
+                     *               },
+                     *               "total": {
+                     *                 "value": "35.09",
+                     *                 "currency": "EUR"
+                     *               },
+                     *               "subtotal": {
+                     *                 "value": "29.00",
+                     *                 "currency": "EUR"
+                     *               },
+                     *               "taxes": [
+                     *                 {
+                     *                   "taxRate": {
+                     *                     "name": "VAT",
+                     *                     "percentage": 21,
+                     *                     "taxablePercentage": 100
+                     *                   },
+                     *                   "amount": {
+                     *                     "value": "6.09",
+                     *                     "currency": "EUR"
+                     *                   }
+                     *                 }
+                     *               ],
+                     *               "productType": "subscription",
+                     *               "productId": "subscription_Hn5xWqVfKm8RjTgYbUcP"
+                     *             }
+                     *           ],
+                     *           "discounts": [],
+                     *           "customerDetails": {
+                     *             "fullName": "John Doe",
+                     *             "companyName": "Acme Corp",
+                     *             "streetAndNumber": "123 Main Street",
+                     *             "city": "Berlin",
+                     *             "postalCode": "10115",
+                     *             "country": "DE",
+                     *             "email": "john@acme.com"
+                     *           },
+                     *           "links": {
+                     *             "self": {
+                     *               "href": "https://api.vatly.com/v1/orders/order_Hn5xWqVfKm8RjTgYbUcP",
+                     *               "type": "application/json"
+                     *             },
+                     *             "customer": {
+                     *               "href": "https://api.vatly.com/v1/customers/customer_Xk9pQrSvWm4NjLhYbUcP",
+                     *               "type": "application/json"
+                     *             },
+                     *             "customerInvoice": {
+                     *               "href": "https://vatly.com/invoices/order_Hn5xWqVfKm8RjTgYbUcP",
+                     *               "type": "text/html"
+                     *             }
+                     *           }
+                     *         }
+                     *       ],
+                     *       "count": 1,
+                     *       "links": {
+                     *         "self": {
+                     *           "href": "https://api.vatly.com/v1/customers/customer_Xk9pQrSvWm4NjLhYbUcP/orders",
+                     *           "type": "application/json"
+                     *         },
+                     *         "next": null,
+                     *         "prev": null
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Order"][];
+                        /**
+                         * @description Number of items in the current page
+                         * @example 1
+                         */
+                        count: number;
+                        links: components["schemas"]["PaginationLinks"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationFailed"];
             default: components["responses"]["UnexpectedError"];
         };
@@ -7746,7 +8130,7 @@ export interface operations {
                      *             "currency": "EUR"
                      *           },
                      *           "settlementAmount": {
-                     *             "value": "35.09",
+                     *             "value": "32.67",
                      *             "currency": "EUR"
                      *           },
                      *           "customerId": "customer_Lp3mNvBxKw7RjTgYcZaE",
@@ -7861,7 +8245,7 @@ export interface operations {
                      *         "currency": "EUR"
                      *       },
                      *       "settlementAmount": {
-                     *         "value": "35.09",
+                     *         "value": "32.67",
                      *         "currency": "EUR"
                      *       },
                      *       "customerId": "customer_Lp3mNvBxKw7RjTgYcZaE",
@@ -8232,7 +8616,7 @@ export interface operations {
                      *             "currency": "EUR"
                      *           },
                      *           "settlementAmount": {
-                     *             "value": "35.09",
+                     *             "value": "32.67",
                      *             "currency": "EUR"
                      *           },
                      *           "customerId": "customer_Lp3mNvBxKw7RjTgYcZaE",
@@ -8341,7 +8725,7 @@ export interface operations {
                      *         "currency": "EUR"
                      *       },
                      *       "settlementAmount": {
-                     *         "value": "35.09",
+                     *         "value": "32.67",
                      *         "currency": "EUR"
                      *       },
                      *       "customerId": "customer_Lp3mNvBxKw7RjTgYcZaE",
@@ -9630,7 +10014,7 @@ export interface operations {
                      *       "endedAt": null,
                      *       "canceledAt": null,
                      *       "renewedAt": null,
-                     *       "renewedUntil": null,
+                     *       "renewedUntil": "2024-02-15T10:30:00Z",
                      *       "nextRenewalAt": "2024-02-15T10:30:00Z",
                      *       "trialUntil": null,
                      *       "scheduledUpdate": null,
@@ -9870,6 +10254,32 @@ export interface operations {
         };
     };
     onOrderChargebackReceived: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description HMAC-SHA256 signature of the raw request body, formatted `t=<unix-timestamp>,v1=<hex>`.
+                 *     Recompute it over the exact bytes received and compare before trusting the payload.
+                 *     A fresh signature is sent on every delivery attempt (initial and retries).
+                 * @example t=1716301928,v1=5f3cbe2a9d1e4c7b8a0f6d2e1c3b4a5968778695a4b3c2d1e0f9a8b7c6d5e4f3a
+                 */
+                "Vatly-Signature": components["parameters"]["VatlySignature"];
+                /**
+                 * @description Stable identifier for this event, constant across delivery retries. Use it as an
+                 *     idempotency / dedup key so a retried delivery is not processed twice.
+                 * @example webhook_event_Qk8pRtSvWm2NjLhYcZaE
+                 */
+                "Vatly-Event-Id": components["parameters"]["VatlyEventId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["WebhookDelivery"];
+        responses: {
+            "2XX": components["responses"]["Acknowledged"];
+        };
+    };
+    onOrderChargebackCompleted: {
         parameters: {
             query?: never;
             header: {
@@ -10338,6 +10748,32 @@ export interface operations {
         };
     };
     onCheckoutExpired: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description HMAC-SHA256 signature of the raw request body, formatted `t=<unix-timestamp>,v1=<hex>`.
+                 *     Recompute it over the exact bytes received and compare before trusting the payload.
+                 *     A fresh signature is sent on every delivery attempt (initial and retries).
+                 * @example t=1716301928,v1=5f3cbe2a9d1e4c7b8a0f6d2e1c3b4a5968778695a4b3c2d1e0f9a8b7c6d5e4f3a
+                 */
+                "Vatly-Signature": components["parameters"]["VatlySignature"];
+                /**
+                 * @description Stable identifier for this event, constant across delivery retries. Use it as an
+                 *     idempotency / dedup key so a retried delivery is not processed twice.
+                 * @example webhook_event_Qk8pRtSvWm2NjLhYcZaE
+                 */
+                "Vatly-Event-Id": components["parameters"]["VatlyEventId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["WebhookDelivery"];
+        responses: {
+            "2XX": components["responses"]["Acknowledged"];
+        };
+    };
+    onCustomerNewsletterConsentGiven: {
         parameters: {
             query?: never;
             header: {

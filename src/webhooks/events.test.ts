@@ -61,8 +61,8 @@ describe("webhook event factory", () => {
       expect(WebhookEventName.WebhookSetup).toBe("webhook.setup");
     });
 
-    it("WEBHOOK_EVENT_NAMES lists every event (32 incl. webhook.setup)", () => {
-      expect(WEBHOOK_EVENT_NAMES).toHaveLength(32);
+    it("WEBHOOK_EVENT_NAMES lists every event (34 incl. webhook.setup)", () => {
+      expect(WEBHOOK_EVENT_NAMES).toHaveLength(34);
       expect(WEBHOOK_EVENT_NAMES).toContain("webhook.setup");
     });
 
@@ -136,6 +136,7 @@ describe("webhook event factory", () => {
           case "order.payment_failed":
             return e.object.id;
           case "order.chargeback_received":
+          case "order.chargeback_completed":
           case "order.chargeback_reversed":
             return e.object.id;
           case "refund.completed":
@@ -168,6 +169,8 @@ describe("webhook event factory", () => {
           case "checkout.canceled":
           case "checkout.expired":
             return e.object.id;
+          case "customer.newsletter_consent_given":
+            return e.object.email;
           case "webhook.setup":
             return e.object.url;
           default: {

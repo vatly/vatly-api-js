@@ -1,7 +1,7 @@
 import type { RequestOptions } from "../http.js";
 import type { ListParams, PaginatedList } from "../pagination.js";
 import type { Refund } from "../types.js";
-import { BaseResource } from "./base.js";
+import { BaseResource, pathSegment } from "./base.js";
 
 /** Top-level /refunds endpoints. For order-scoped refunds, use `orders.createRefund` etc. */
 export class RefundsResource extends BaseResource {
@@ -17,9 +17,6 @@ export class RefundsResource extends BaseResource {
   }
 
   get(refundId: string, opts?: RequestOptions): Promise<Refund> {
-    return this.request<Refund>(
-      { method: "GET", path: `/refunds/${encodeURIComponent(refundId)}` },
-      opts,
-    );
+    return this.request<Refund>({ method: "GET", path: `/refunds/${pathSegment(refundId)}` }, opts);
   }
 }

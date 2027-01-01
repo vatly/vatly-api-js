@@ -5,7 +5,7 @@ import type {
   UpdateWebhookEndpointRequest,
   WebhookEndpoint,
 } from "../types.js";
-import { BaseResource } from "./base.js";
+import { BaseResource, pathSegment } from "./base.js";
 
 export class WebhookEndpointsResource extends BaseResource {
   list(params: ListParams = {}, opts?: RequestOptions): Promise<PaginatedList<WebhookEndpoint>> {
@@ -21,7 +21,7 @@ export class WebhookEndpointsResource extends BaseResource {
 
   get(webhookEndpointId: string, opts?: RequestOptions): Promise<WebhookEndpoint> {
     return this.request(
-      { method: "GET", path: `/webhook-endpoints/${encodeURIComponent(webhookEndpointId)}` },
+      { method: "GET", path: `/webhook-endpoints/${pathSegment(webhookEndpointId)}` },
       opts,
     );
   }
@@ -38,7 +38,7 @@ export class WebhookEndpointsResource extends BaseResource {
     return this.request(
       {
         method: "PATCH",
-        path: `/webhook-endpoints/${encodeURIComponent(webhookEndpointId)}`,
+        path: `/webhook-endpoints/${pathSegment(webhookEndpointId)}`,
         body,
       },
       opts,
@@ -49,7 +49,7 @@ export class WebhookEndpointsResource extends BaseResource {
     return this.request(
       {
         method: "DELETE",
-        path: `/webhook-endpoints/${encodeURIComponent(webhookEndpointId)}`,
+        path: `/webhook-endpoints/${pathSegment(webhookEndpointId)}`,
         responseType: "void",
       },
       opts,

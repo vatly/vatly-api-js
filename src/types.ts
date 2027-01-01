@@ -40,6 +40,7 @@ export type Discount = Omit<Schemas["Discount"], "discountType"> & {
 };
 
 export type Customer = Schemas["Customer"];
+export type NewsletterConsent = Schemas["NewsletterConsent"];
 export type CustomerListParams = NonNullable<operations["listCustomers"]["parameters"]["query"]>;
 export type CreateCustomerRequest = Schemas["CreateCustomerRequest"];
 export type UpdateCustomerRequest = Schemas["UpdateCustomerRequest"];

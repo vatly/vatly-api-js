@@ -7,7 +7,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
-## 0.3.0-alpha.8
+### Added
+
+- `customers.listOrders(customerId, params?)` and `listAllOrders()` for
+  `GET /customers/{customerId}/orders`, newest first.
+- Webhook events `order.chargeback_completed` (a `Chargeback`) and
+  `customer.newsletter_consent_given` (a `Customer`), with
+  `WebhookEventName.OrderChargebackCompleted` and
+  `WebhookEventName.CustomerNewsletterConsentGiven`.
+- `VatlySdkError`, the root of everything the SDK throws, like vatly-api-php's
+  `VatlyException`. `VatlyError` (HTTP and network errors) extends it.
+- `VatlyConfigurationError` and `VatlyInvalidArgumentError` for client
+  configuration and invalid arguments.
+- `VatlyWebhookSecretNotConfiguredError`, a `VatlyInvalidSignatureError`, for a
+  missing, empty or blank webhook secret: answer `503` so Vatly retries.
+- `VatlyInvalidWebhookPayloadError` for a correctly signed body that is not
+  JSON or lacks `id`, `eventName` or `object`.
+- `currencyDecimals(currency)`, and the `NewsletterConsent` type.
+- A backward-compatibility policy in `docs/README.md` and an upgrade guide,
+  `UPGRADE-1.0.md`.
+
+### Changed
+
+- **Breaking:** `toMinorUnits()` and `fromMinorUnits()` use the currency's own
+  minor unit (0 for JPY, 3 for BHD) instead of always 2. EUR and USD are
+  unchanged. Pass `decimals` to override.
+- `toMinorUnits()` accepts zeros past the currency's digits (`"17.350"` EUR is
+  `1735n`), like vatly-api-php; other extra digits still throw.
+- An id that isn't valid Unicode, a request body that can't be serialized to
+  JSON (such as a `bigint`) and an invalid header name throw
+  `VatlyInvalidArgumentError` (`VatlyConfigurationError` for `defaultHeaders`)
+  instead of a built-in `URIError` or `TypeError`, before anything is sent.
+- **Breaking:** `toMinorUnits()` and `fromMinorUnits()` accept negative amounts
+  and keep the sign (`"-39.00"` is `-3900n`), like vatly-api-php. The API
+  returns negative totals on credit orders, which made `toMinorUnits()` throw
+  on real orders.
+- **Breaking:** `VatlyInvalidSignatureError` extends `VatlySdkError` instead of
+  `Error`. A signed body that isn't JSON throws
+  `VatlyInvalidWebhookPayloadError` instead of `VatlyInvalidSignatureError`,
+  and one without `id`, `eventName` or `object`, accepted before, now throws it
+  too. The `products[].trialDays` check in `checkouts.create()` throws
+  `VatlyInvalidArgumentError` instead of `RangeError`. A missing webhook secret
+  is reported before a missing signature header.
+- **Breaking:** Configuration, Money, email and webhook-helper argument errors
+  throw `VatlyConfigurationError` or `VatlyInvalidArgumentError` instead of
+  `Error`, `TypeError` or `RangeError`.
+- **Breaking:** `baseUrl` must use https; plain http is allowed only for a
+  loopback host, so the API key never travels in clear text.
+- **Breaking:** An `Idempotency-Key` in `defaultHeaders` is ignored. It was sent
+  with every request, so mutations replayed each other. Pass `idempotencyKey`
+  per request.
+- A whitespace-only webhook secret counts as not configured.
+- Comments no longer suggest deduplicating on the unsigned `Vatly-Event-Id`
+  header; dedupe on the signed `event.id`.
+- The OpenAPI snapshot and generated types match docs.vatly.com/openapi.yaml.
+  New: `Customer.newsletterConsent`, `CheckoutProduct.discounts`,
+  `Order.cancellationReason: subscription_canceled`, the `account_suspended`
+  error code on `403`, and a `409` with
+  `details.retry_with_new_idempotency_key` on simulate-payment. `Money` values
+  can be negative (credit note orders), while a refund request amount cannot.
+  `renewedUntil` is the end of the last paid billing period: Vatly sets it from
+  a subscription's start unless it has a trial, and clears it after an
+  immediate change of interval or billing date until the next paid renewal.
+
+## 0.3.0-alpha.8 - 2026-12-03
 
 ### Added
 
@@ -30,7 +93,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The OpenAPI snapshot and generated types match docs.vatly.com/openapi.yaml
   (vatly-docs `0fae581`).
 
-## 0.3.0-alpha.7
+## 0.3.0-alpha.7 - 2026-12-01
 
 ### Changed
 
@@ -39,7 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   validation error (`ValidationFailed`): Vatly returns it only for an invalid
   `immediately`. A repeated cancel is a `204` no-op without a webhook.
 
-## 0.3.0-alpha.6
+## 0.3.0-alpha.6 - 2026-11-30
 
 ### Added
 
@@ -70,7 +133,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is the unit price before discounts.
 - `banktransfer` can be selected in test mode; only `paybybank` cannot.
 
-## 0.3.0-alpha.5
+## 0.3.0-alpha.5 - 2026-11-25
 
 ### Added
 
@@ -110,7 +173,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Refresh the OpenAPI snapshot from docs.vatly.com (SHA-256 `a8aff52f…`, the
   production bundle of vatlify #2984).
 
-## 0.3.0-alpha.4
+## 0.3.0-alpha.4 - 2026-11-13
 
 ### Added
 
@@ -126,7 +189,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Refresh the OpenAPI snapshot from docs.vatly.com (SHA-256 `5e648169…`, vatly-docs
   `66c8205`). The only contract change is the additive order-line field above.
 
-## 0.3.0-alpha.3
+## 0.3.0-alpha.3 - 2026-11-09
 
 ### Fixed
 
@@ -137,7 +200,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Preserve request method, URL, and cause in connection, timeout, and caller-abort
   errors, including aborts during retry backoff.
 
-## 0.3.0-alpha.2
+## 0.3.0-alpha.2 - 2026-11-09
 
 ### Fixed
 
@@ -155,7 +218,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upgrade GitHub Actions to versions using the Node 24 action runtime while
   retaining SDK compatibility checks on Node 20, 22, and 24.
 
-## 0.3.0-alpha.1
+## 0.3.0-alpha.1 - 2026-11-08
 
 ### Added
 
