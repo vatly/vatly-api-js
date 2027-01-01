@@ -976,7 +976,8 @@ export interface paths {
          *     - Canceling a subscription that has already ended, or canceling with a grace period while it is
          *       already on its grace period, changes nothing: the response is still `204` and no webhook is sent.
          *       Canceling immediately while on the grace period ends the subscription now.
-         *     - Customers retain access until `renewedUntil` date (unless canceled immediately)
+         *     - With a grace period, the subscription ends at its `nextRenewalAt` at the time of canceling,
+         *       or at `trialUntil` during a trial
          *     - No refunds are issued automatically; use the Refunds API if needed
          */
         delete: operations["cancelSubscription"];
@@ -1261,7 +1262,11 @@ export interface paths {
          *     A payment that already completed or failed cannot be simulated again. When the
          *     payment mandate is not active yet, no payment exists: `failed` still starts a
          *     payment recovery, but `paid` is rejected. Only one simulation per order can be
-         *     queued at a time; a second request while one is queued returns `409`.
+         *     queued at a time; a second request while one is queued returns `409`. A request
+         *     sent right after the order was created can also return `409` while its payment
+         *     is still being created (`details.retry_with_new_idempotency_key = true`). That
+         *     response is stored for the `Idempotency-Key` you sent, so retry a few seconds
+         *     later with a new key.
          */
         post: operations["simulateOrderPayment"];
         delete?: never;
@@ -2062,6 +2067,11 @@ export interface components {
              *     Because the value is a decimal amount (not minor units), `"1000"`
              *     means one thousand units — valid only for a 0-decimal currency; for
              *     EUR/USD you must write `"1000.00"`.
+             *
+             *     Responses can carry a negative value with a leading `-`, such as the
+             *     `total`, `subtotal`, line, tax and discount amounts of a credit note
+             *     order: `"-39.00"`.
+             *     Amounts you send in a request are never negative.
              * @example 99.99
              */
             value: string;
@@ -3006,6 +3016,8 @@ export interface components {
         /**
          * @description An order represents a completed purchase.
          *     Orders are created when checkouts complete or subscriptions renew.
+         *     A refund or chargeback creates a credit note order, which carries negative
+         *     `total`, `subtotal`, line, tax and discount amounts.
          */
         Order: {
             /**
@@ -3833,7 +3845,7 @@ export interface components {
             renewedAt: string | null;
             /**
              * Format: date-time
-             * @description Current billing period end date (ISO 8601 format)
+             * @description End of the last paid billing period (ISO 8601 format). Null during a trial, after an immediate change of interval or billing date that starts a new period before it and ends that period on another date, until the next paid renewal, and for subscriptions started before this field covered the first period, until their first paid renewal.
              * @example 2024-03-15T10:30:00Z
              */
             renewedUntil: string | null;
@@ -3867,6 +3879,10 @@ export interface components {
              *     deliveries, so this is the authoritative way to reconcile a pending change — do not
              *     depend on having received the `subscription.update_scheduled` webhook, which is
              *     delivered once.
+             *
+             *     Shows the terms the next billing cycle is billed on. For a consumer whose paid term
+             *     longer than a month ends at that renewal, that is monthly billing at the agreed
+             *     monthly price, not the raw scheduled price and interval.
              *
              *     Cleared when the change is applied at renewal, and when it is discarded because the
              *     subscription was canceled before that renewal happened.
@@ -4411,10 +4427,12 @@ export interface components {
              */
             itemId: string;
             /**
-             * @description Amount to refund for this item (before taxes).
+             * @description Amount to refund for this item (before taxes). Never negative.
              *     Cannot exceed the remaining refundable amount for the item.
              */
-            amount: components["schemas"]["Money"];
+            amount: components["schemas"]["Money"] & {
+                value?: unknown;
+            };
             /**
              * @description Custom description for this refund line
              * @example Partial refund for service issue
@@ -4763,6 +4781,10 @@ export interface components {
          *       (`details.retry_with_new_idempotency_key = true`). Another refund of
          *       the same order is still being created. This response is stored for the
          *       `Idempotency-Key` you sent, so retry with a new key.
+         *     - **Simulated order payment still being created**
+         *       (`details.retry_with_new_idempotency_key = true`). The test order's
+         *       payment does not exist yet. This response is stored for the
+         *       `Idempotency-Key` you sent, so retry a few seconds later with a new key.
          *
          *     The HTTP status (`409`) is shared by all cases; the `message`
          *     distinguishes them.
@@ -9992,7 +10014,7 @@ export interface operations {
                      *       "endedAt": null,
                      *       "canceledAt": null,
                      *       "renewedAt": null,
-                     *       "renewedUntil": null,
+                     *       "renewedUntil": "2024-02-15T10:30:00Z",
                      *       "nextRenewalAt": "2024-02-15T10:30:00Z",
                      *       "trialUntil": null,
                      *       "scheduledUpdate": null,

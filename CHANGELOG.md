@@ -64,7 +64,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   New: `Customer.newsletterConsent`, `CheckoutProduct.discounts`,
   `Order.cancellationReason: subscription_canceled`, the `account_suspended`
   error code on `403`, and a `409` with
-  `details.retry_with_new_idempotency_key` on simulate-payment.
+  `details.retry_with_new_idempotency_key` on simulate-payment. `Money` values
+  can be negative (credit note orders), while a refund request amount cannot.
+  `renewedUntil` is the end of the last paid billing period: Vatly sets it from
+  a subscription's start unless it has a trial, and clears it after an
+  immediate change of interval or billing date until the next paid renewal.
 
 ## 0.3.0-alpha.8 - 2026-12-03
 
