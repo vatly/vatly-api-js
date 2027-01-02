@@ -254,6 +254,8 @@ pnpm check      # offline drift check, types, lint, tests, build, installed-pack
 live in `src/generated/schema.ts`. Generation uses the installed, locked generator,
 without version downgrades. Optional fields with server defaults stay optional.
 Builds and `gen:check` require no network. See [spec provenance](spec/README.md).
+Use pnpm 10.34.11 (`packageManager`). It refuses dependency versions published
+in the last day (`minimumReleaseAge` in `pnpm-workspace.yaml`).
 
 CI covers Node 20/22/24, every documented REST operation, and installed ESM/CJS
 consumers with NodeNext/Bundler resolution. `prepack` builds artifacts; the release
