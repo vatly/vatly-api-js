@@ -5,7 +5,12 @@ All notable changes to `@getvatly/sdk` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 1.0.0 - 2027-01-02
+
+The first stable release, at parity with vatly-api-php v1.0.0. From here on,
+minor and patch releases don't break code that uses the public API; see the
+backward-compatibility policy in `docs/README.md`. To upgrade from an alpha,
+follow [UPGRADE-1.0.md](UPGRADE-1.0.md).
 
 ### Added
 

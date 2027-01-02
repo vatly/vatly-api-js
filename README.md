@@ -2,8 +2,6 @@
 
 # @getvatly/sdk
 
-> **Alpha — under active development. Every alpha release may include breaking changes. Lock the version you install and review the release notes before upgrading.**
-
 Server-side JavaScript / TypeScript SDK for [Vatly](https://vatly.com), the European Merchant of Record for AI, software and digital products.
 
 npm scope: `@getvatly`;
@@ -20,12 +18,12 @@ GitHub home: `vatly/vatly-api-js`.
 
 ## Install
 
-Install the latest alpha; `--save-exact` pins the installed version in `package.json`:
-
 ```bash
-npm install --save-exact @getvatly/sdk
-# or: pnpm add --save-exact @getvatly/sdk
+npm install @getvatly/sdk
+# or: pnpm add @getvatly/sdk
 ```
+
+From 1.0.0 the SDK follows semantic versioning; see [Backward compatibility](docs/README.md#backward-compatibility). Upgrading from an alpha? Follow [UPGRADE-1.0.md](UPGRADE-1.0.md).
 
 To test local changes, `pnpm install --frozen-lockfile && pnpm build && npm pack`
 creates an installable tarball without publishing to the registry.
@@ -86,7 +84,7 @@ The `User-Agent` names every package between your app and Vatly, one
 `vendor/package/version` token each, the format all Vatly SDKs use:
 
 ```text
-getvatly/sdk/0.3.0-alpha.8 Node/22.11.0 getvatly/fluent/0.1.0-alpha.4 getvatly/better-auth/0.1.0-alpha.1
+getvatly/sdk/1.0.0 Node/22.11.0 getvatly/fluent/0.1.0-alpha.4 getvatly/better-auth/0.1.0-alpha.1
 ```
 
 A package that wraps a `VatlyClient` appends its own token, named after its npm
@@ -244,7 +242,7 @@ and parse JSON, not full resource schemas. Names/constants are exported as
 `WebhookEventName`, `WEBHOOK_EVENT_NAMES`, and `isWebhookEventName`.
 See [webhook management and event guide](docs/Webhooks.md).
 
-## Development and alpha readiness
+## Development and releases
 
 ```bash
 pnpm install --frozen-lockfile
@@ -277,7 +275,7 @@ For customer bindings, local persistence, and fluent billing flows, use the sepa
    environment. Stage-only permission is sufficient; no npm token, direct publish,
    or dist-tag management permission is needed.
 3. Bump the version and changelog, commit, and publish a GitHub release tagged
-   `vX.Y.Z` matching `package.json` (mark alpha releases as prereleases).
+   `vX.Y.Z` matching `package.json` (mark prereleases as such).
    `.github/workflows/release.yml` verifies the package and runs
    `npm stage publish --provenance --access public --tag latest`.
    Pushing a Git tag alone does not trigger staging.
@@ -288,9 +286,8 @@ For customer bindings, local persistence, and fluent billing flows, use the sepa
 5. Approve and publish the SDK before staging `@getvatly/fluent`, which requires
    it as a peer.
 
-`latest` is the supported install channel during alpha; pin exact versions for
-stability. Existing `alpha` dist-tags are legacy pointers and are not advanced by
-this workflow.
+`latest` is the supported install channel. Existing `alpha` dist-tags are legacy
+pointers and are not advanced by this workflow.
 
 See [npm staged publishing](https://docs.npmjs.com/staged-publishing) and
 [trusted publishing](https://docs.npmjs.com/trusted-publishers).

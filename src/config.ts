@@ -52,7 +52,7 @@ export interface VatlyClientOptions {
   /**
    * Replaces the SDK's own tokens at the start of the `User-Agent` header.
    * Defaults to `getvatly/sdk/<version>` plus the runtime, such as
-   * `getvatly/sdk/0.3.0-alpha.8 Node/22.11.0`. Tokens added with
+   * `getvatly/sdk/1.0.0 Node/22.11.0`. Tokens added with
    * `VatlyClient.addVersionString()` still follow it.
    */
   userAgent?: string;
@@ -70,7 +70,7 @@ export interface VatlyClientOptions {
    * Merged on top of the auto-detected `runtime` / `os` / `arch` defaults:
    *
    *   new VatlyClient({ clientInfo: { app: "MyApp/1.2.3", framework: "Next.js/14" } });
-   *   // Vatly-Client-Info: sdk=vatly-sdk-js/0.3.0-alpha.8; runtime=node/v25.9.0; os=darwin; arch=arm64; app=MyApp/1.2.3; framework=Next.js/14
+   *   // Vatly-Client-Info: sdk=vatly-sdk-js/1.0.0; runtime=node/v25.9.0; os=darwin; arch=arm64; app=MyApp/1.2.3; framework=Next.js/14
    *
    * Pass `false` to omit the header entirely. If you need more named fields
    * (e.g. `region`, `cloud`), open an issue — we'll add them as constrained
@@ -106,7 +106,7 @@ export interface ResolvedConfig {
   idempotencyKeyGenerator: IdempotencyKeyGenerator | undefined;
 }
 
-export const SDK_VERSION = "0.3.0-alpha.8";
+export const SDK_VERSION = "1.0.0";
 
 function readEnvApiKey(): string | undefined {
   // `process` is undefined on some edge runtimes (Cloudflare Workers w/o nodejs_compat).
