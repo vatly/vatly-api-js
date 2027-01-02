@@ -1,0 +1,3 @@
+# Don't install a version published in the last day: a hijacked release is
+# usually pulled within hours. Dependabot security updates are not delayed.
+minimumReleaseAge: 1440
